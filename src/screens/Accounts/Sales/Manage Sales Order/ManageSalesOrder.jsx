@@ -989,7 +989,6 @@ const ManageSalesOrder = () => {
     setOpenDatePicker(false);
     setDatePickerField(null);
   };
-
   const handleDateSelect = date => {
     const formatted = formatUiDate(date);
     if (datePickerField === 'invoice') {

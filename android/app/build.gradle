@@ -96,17 +96,17 @@ android {
             keyPassword 'android'
         }
         release {
-            if (project.hasProperty('KEYSTORE_PASSWORD')) {
+            def releaseKeystore = file('ksp-release-key.keystore')
+            if (project.hasProperty('KEYSTORE_PASSWORD') && releaseKeystore.exists()) {
                 storeFile file('ksp-release-key.keystore')
                 storePassword KEYSTORE_PASSWORD
                 keyAlias KEY_ALIAS
                 keyPassword KEY_PASSWORD
             } else {
-                // Fallback for local development
-                storeFile file('ksp-release-key.keystore')
-                storePassword 'ksp2025@secure'
-                keyAlias 'ksp-key'
-                keyPassword 'ksp2025@secure'
+                storeFile file('debug.keystore')
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
             }
         }
     }
@@ -133,7 +133,7 @@ dependencies {
     }
 }
 project.ext.envConfigFiles = [
-    dev     : ".env.local",
+    debug   : ".env.local",
     release : ".env.production"
 ]
 

@@ -811,7 +811,7 @@ Manage Purchase Invoice */}
                 style={[
                   styles.subMenuWrap,
                   {
-                    height: salesAnim.interpolate({ inputRange: [0, 1], outputRange: [0, hp(18)] }),
+                    height: salesAnim.interpolate({ inputRange: [0, 1], outputRange: [0, rf(40)] }),
                     opacity: salesAnim,
                   },
                 ]}
@@ -824,7 +824,7 @@ Manage Purchase Invoice */}
                     style={[styles.cardItem, styles.subItem]}
                   >
                     <View style={styles.itemLeft}>
-                      <View style={[styles.iconBadge, { backgroundColor: '#fff5f2', width: wp(6), height: wp(6) }]}>
+                      <View style={[styles.iconBadge, { backgroundColor: '#fff5f2', width: rf(6), height: rf(6) }]}>
                         <Icon name="receipt-long" size={rf(3.2)} color={COLORS.primary} />
                       </View>
                       <Text style={styles.itemLabel}>Manage Sales Order</Text>
@@ -895,7 +895,7 @@ Manage Purchase Invoice */}
                 style={[
                   styles.subMenuWrap,
                   {
-                    height: purchaseAnim.interpolate({ inputRange: [0, 1], outputRange: [0, hp(25)] }),
+                    height: purchaseAnim.interpolate({ inputRange: [0, 1], outputRange: [0, rf(50)] }),
                     opacity: purchaseAnim,
                   },
                 ]}
