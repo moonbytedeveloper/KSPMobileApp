@@ -39,7 +39,7 @@ const DonutChart = ({
         const dataPortion = (seg.value || 0) / total;
         const portion = dataPortion * arcScale; // shrink to leave gaps
         const length = portion * circumference;
-        const offset = circumference * (1 - cumulativeFraction) + (startAngle / 360) * circumference;
+        const offset = -cumulativeFraction * circumference;
         // advance cumulative by this arc + one gap
         cumulativeFraction += portion + gapFraction;
         return (
@@ -52,8 +52,8 @@ const DonutChart = ({
             strokeWidth={strokeWidth}
             strokeDasharray={`${length} ${circumference}`}
             strokeDashoffset={offset}
-            strokeLinecap="round"
-            transform={`rotate(0 ${center} ${center})`}
+            strokeLinecap={gapDegrees > 0 ? 'round' : 'butt'}
+            transform={`rotate(${startAngle} ${center} ${center})`}
             fill="transparent"
           />
         );

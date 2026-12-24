@@ -88,6 +88,7 @@ const LeadForm = ({ route, navigation, onSubmit, onCancel }) => {
   const [actionDateValue, setActionDateValue] = useState(new Date());
 
   // Dropdown data states
+  const [openLocationDropdown, setOpenLocationDropdown] = useState(null);
   const [countries, setCountries] = useState([]);
   const [states, setStates] = useState([]);
   const [cities, setCities] = useState([]);
@@ -329,7 +330,10 @@ const LeadForm = ({ route, navigation, onSubmit, onCancel }) => {
       .matches(/^[0-9]{0,12}$/, 'Phone number must be digits only and max 12 digits'),
     email: Yup.string()
       .trim()
-      .email('Enter a valid email')
+      .matches(
+        /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
+        'Enter a valid email',
+      )
       .nullable(),
 
     brief: Yup.string().trim().required('Opportunity Brief is required'),
@@ -422,7 +426,7 @@ const LeadForm = ({ route, navigation, onSubmit, onCancel }) => {
         }
       }}
     >
-      {({ values, errors, touched, setFieldValue, setFieldTouched, setStatus, validateForm, handleSubmit, status, isSubmitting }) => {
+      {({ values, errors, touched, setFieldValue, setFieldTouched, setStatus, validateForm, handleSubmit, status, isSubmitting, submitCount }) => {
         // onSave wrapper to validate entire form and show global error / open first error accordion
         const onSave = async () => {
           const formErrors = await validateForm();
@@ -687,6 +691,9 @@ const LeadForm = ({ route, navigation, onSubmit, onCancel }) => {
                   <View style={styles.row}>
                     <View style={styles.colFull}>
                       <Input label="Address" style={formStyles.input} value={values.address} onChangeText={(v) => setFieldValue('address', v)} />
+                      {(touched.address || submitCount > 0) && errors.address && (
+                        <Text style={styles.fieldError}>{errors.address}</Text>
+                      )}
                     </View>
                   </View>
                   <View style={styles.row}>
@@ -711,9 +718,11 @@ const LeadForm = ({ route, navigation, onSubmit, onCancel }) => {
                         }}
                         style={{ marginBottom: hp(1.6) }}
                         loading={loadingCountries}
+                        isOpen={openLocationDropdown === 'country'}
+                        onOpenChange={(open) => setOpenLocationDropdown(open ? 'country' : null)}
                       />
-                      {touched.country && errors.country && (
-                        <Text style={styles.fieldError}>{errors.country}</Text>
+                      {submitCount > 0 && !selectedCountry && (
+                        <Text style={styles.fieldError}>{errors.country || 'Please select a country'}</Text>
                       )}
                     </View>
                     <View style={styles.col}>
@@ -738,9 +747,11 @@ const LeadForm = ({ route, navigation, onSubmit, onCancel }) => {
                         style={{ marginBottom: hp(1.6) }}
                         loading={loadingStates}
                         disabled={!selectedCountry}
+                        isOpen={openLocationDropdown === 'state'}
+                        onOpenChange={(open) => setOpenLocationDropdown(open ? 'state' : null)}
                       />
-                      {touched.state && errors.state && (
-                        <Text style={styles.fieldError}>{errors.state}</Text>
+                      {submitCount > 0 && !selectedState && (
+                        <Text style={styles.fieldError}>{errors.state || 'Please select a state'}</Text>
                       )}
                     </View>
                   </View>
@@ -767,9 +778,11 @@ const LeadForm = ({ route, navigation, onSubmit, onCancel }) => {
                         style={{ marginBottom: hp(1.6) }}
                         loading={loadingCities}
                         disabled={!selectedState}
+                        isOpen={openLocationDropdown === 'city'}
+                        onOpenChange={(open) => setOpenLocationDropdown(open ? 'city' : null)}
                       />
-                      {touched.city && errors.city && (
-                        <Text style={styles.fieldError}>{errors.city}</Text>
+                      {submitCount > 0 && !selectedCity && (
+                        <Text style={styles.fieldError}>{errors.city || 'Please select a city'}</Text>
                       )}
                     </View>
                     <View style={styles.col} />

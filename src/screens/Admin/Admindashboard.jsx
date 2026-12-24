@@ -203,7 +203,6 @@ const Admindashboard = ({ navigation }) => {
     return (
       <View style={styles.container}>
         <AppHeader
-          title={`Hello, ${displayName || 'Admin'}`}
           leftIconName={'menu'}
           onLeftPress={handleMenuPress}
           onRightPress={handleNotificationPress}
@@ -307,7 +306,7 @@ const Admindashboard = ({ navigation }) => {
                 segments={getDonutSegments()} 
                 size={wp(42)} 
                 strokeWidth={hp(2)} 
-                gapDegrees={6}
+                gapDegrees={0}
                 startAngle={-90}
               />
             )}

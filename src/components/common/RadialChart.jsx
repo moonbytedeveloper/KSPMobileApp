@@ -71,23 +71,21 @@ const RadialChart = ({
     }
   };
   
-  const rings = calculatePercentages(data);
+  // Build full-circle donut segments proportional to stats
+  const radius = center - padding;
+  const circumference = (r) => 2 * Math.PI * r;
+  const circ = circumference(radius);
 
-  const circumference = (radius) => 2 * Math.PI * radius;
-  const strokeDasharray = (radius, percentage) => {
-    const circ = circumference(radius);
-    const strokeLength = (circ * percentage) / 100;
-    return `${strokeLength} ${circ}`;
-  };
+  const total = (data || []).reduce((sum, item) => sum + (Number(item?.value ?? item?.percentage) || 0), 0);
+  const nonZeroItems = (data || []).filter((item) => (Number(item?.value ?? item?.percentage) || 0) > 0);
 
-  // If no data, show empty chart
-  if (!rings || rings.length === 0) {
+  if (!data || data.length === 0 || total === 0) {
     return (
       <Svg width={size} height={size} style={styles.radialChart}>
         <Circle
           cx={center}
           cy={center}
-          r={center - padding}
+          r={radius}
           stroke="#E0E0E0"
           strokeWidth={strokeWidth}
           fill="transparent"
@@ -107,62 +105,37 @@ const RadialChart = ({
     );
   }
 
+  let accumulatedLength = 0;
+  const segments = nonZeroItems.map((item, index) => {
+    const val = Number(item?.value ?? item?.percentage) || 0;
+    const segmentLength = (val / total) * circ;
+    const offset = -accumulatedLength;
+    accumulatedLength += segmentLength;
+    return {
+      ...item,
+      color: item.color || colors[index % colors.length],
+      segmentLength,
+      offset,
+    };
+  });
+
   return (
     <Svg width={size} height={size} style={styles.radialChart}>
-      {/* Base rings (gray background) */}
-      {rings.map((ring, index) => (
+      {segments.map((seg, index) => (
         <Circle
-          key={`base-${index}`}
+          key={`segment-${index}`}
           cx={center}
           cy={center}
-          r={ring.radius}
-          stroke="#E0E0E0"
+          r={radius}
+          stroke={seg.color}
           strokeWidth={strokeWidth}
           fill="transparent"
-        />
-      ))}
-      
-      {/* Colored progress rings */}
-      {rings.map((ring, index) => (
-        <Circle
-          key={`progress-${index}`}
-          cx={center}
-          cy={center}
-          r={ring.radius}
-          stroke={ring.color}
-          strokeWidth={strokeWidth}
-          fill="transparent"
-          strokeDasharray={strokeDasharray(ring.radius, ring.percentage)}
-          strokeDashoffset={circumference(ring.radius) * 0.25}
-          strokeLinecap="round"
+          strokeDasharray={`${seg.segmentLength} ${circ}`}
+          strokeDashoffset={seg.offset}
+          strokeLinecap="butt"
           transform={`rotate(-90 ${center} ${center})`}
         />
       ))}
-      
-      {/* Center text showing total */}
-      {/* {showLabels && (
-        <>
-          <Text
-            x={center}
-            y={center - 5}
-            textAnchor="middle"
-            fontSize="12"
-            fontWeight="bold"
-            fill="#333"
-          >
-            {rings.reduce((sum, ring) => sum + (ring.value || 0), 0)}
-          </Text>
-          <Text
-            x={center}
-            y={center + 10}
-            textAnchor="middle"
-            fontSize="10"
-            fill="#666"
-          >
-            Total
-          </Text>
-        </>
-      )} */}
     </Svg>
   );
 };

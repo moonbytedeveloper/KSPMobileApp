@@ -666,6 +666,10 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.subtitle,
     color: COLORS.text,
     fontWeight: '500',
+    flex: 1,
+    flexShrink: 1,
+    textAlign: 'right',
+    marginLeft: SPACING.sm,
   },
   companyGroup: {
     marginTop: hp(0.8),
