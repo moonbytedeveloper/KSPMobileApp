@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   leftButton: {
     padding: wp(2),
     borderRadius: wp(2),
-    backgroundColor: '#f5f5f5',
+    // backgroundColor: '#f5f5f5',
   },
   rightButton: {
     padding: wp(2),

@@ -74,11 +74,24 @@ const toUiDate = (value) => {
   if (!isNaN(d)) return formatUiDate(d);
   return '';
 };
-// Build JS Date from yyyy-mm-dd for picker value
+// Build JS Date from yyyy-mm-dd, dd-mm-yyyy, dd-MMM-yyyy, or ISO for picker value
 const fromUiToDate = (ui) => {
-  if (!ui || !/^\d{4}-\d{2}-\d{2}$/.test(ui)) return new Date();
-  const [y, m, d] = ui.split('-').map((n) => Number(n));
-  return new Date(y, m - 1, d);
+  if (!ui) return new Date();
+  const s = String(ui).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const [y, m, d] = s.split('-').map((n) => Number(n));
+    return new Date(y, m - 1, d);
+  }
+  if (/^\d{2}-\d{2}-\d{4}$/.test(s)) {
+    const [d, m, y] = s.split('-').map((n) => Number(n));
+    return new Date(y, m - 1, d);
+  }
+  const ddMmm = parseDdMmmYyyy(s);
+  if (ddMmm) {
+    return new Date(ddMmm.y, ddMmm.m - 1, ddMmm.d);
+  }
+  const parsed = new Date(s);
+  return isNaN(parsed.getTime()) ? new Date() : parsed;
 };
 
 // Parse dd-MMM-yyyy into y,m,d
@@ -538,7 +551,7 @@ const ManageLeadFollowUp = ({ navigation, route }) => {
                   setEditingFollowup(r);
                   setTaker(r.taker);
                   setType(r.type);
-                  const ui = r.uiDate || toUiDate(r.displayDate);
+                  const ui = r.uiDate || r.displayDate || r?.raw?.FollowUpDate;
                   const uiAsDate = fromUiToDate(ui);
                   setDate(formatUiDate(uiAsDate));
                   setPickerVal(uiAsDate);
@@ -568,8 +581,7 @@ const ManageLeadFollowUp = ({ navigation, route }) => {
                   const isNextReq = Boolean(r?.raw?.Is_Next_FollowUp_Req);
                   setIsRequired(isNextReq);
                   if (isNextReq && nextApi) {
-                    const nextUi = toUiDate(nextApi);
-                    const nextDateObj = fromUiToDate(nextUi);
+                    const nextDateObj = fromUiToDate(nextApi);
                     setNextDate(formatUiDate(nextDateObj));
                     setNextPickerVal(nextDateObj);
                   } else {
