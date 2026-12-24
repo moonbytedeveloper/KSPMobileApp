@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import { BottomSheetModal, BottomSheetView, BottomSheetBackdrop } from '@gorhom/bottom-sheet';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { wp, hp, rf } from '../../utils/responsive';
@@ -201,37 +201,32 @@ const DatePickerBottomSheet = ({
   };
 
   return (
-    <BottomSheetModal
-      ref={sheetRef}
-      snapPoints={snapPoints}
-      enablePanDownToClose
-      enableContentPanningGesture={false}
-      onDismiss={onClose}
-      handleIndicatorStyle={styles.bsHandle}
-      handleStyle={{ backgroundColor: 'transparent' }}
-      backgroundStyle={styles.bsBackground}
-      backdropComponent={(props) => (
-        <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.45} pressBehavior="close" />
-      )}
+    <Modal
+      visible={isVisible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
     >
-      <BottomSheetView style={styles.bsContent}>
-        <View style={styles.bsHeaderRow}>
-          <Text style={styles.bsTitle}>{title}</Text>
-          <TouchableOpacity onPress={onClose} activeOpacity={0.8}>
-            <Icon name="close" size={rf(4)} color={COLORS.text} />
-          </TouchableOpacity>
-        </View>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center', padding: wp(5) }}>
+        <View style={[styles.bsContent, { backgroundColor: '#fff', borderRadius: RADIUS.lg, width: '100%', paddingVertical: hp(2.5), paddingHorizontal: wp(5) }]}>
+          <View style={styles.bsHeaderRow}>
+            <Text style={styles.bsTitle}>{title}</Text>
+            <TouchableOpacity onPress={onClose} activeOpacity={0.8}>
+              <Icon name="close" size={rf(4)} color={COLORS.text} />
+            </TouchableOpacity>
+          </View>
 
-        <CustomDatePicker
-          selectedDate={selectedDate}
-          onDateSelect={handleDateSelect}
-          onClose={onClose}
-          mondayOnly={mondayOnly}
-          minDate={minDate}
-          maxDate={maxDate}
-        />
-      </BottomSheetView>
-    </BottomSheetModal>
+          <CustomDatePicker
+            selectedDate={selectedDate}
+            onDateSelect={handleDateSelect}
+            onClose={onClose}
+            mondayOnly={mondayOnly}
+            minDate={minDate}
+            maxDate={maxDate}
+          />
+        </View>
+      </View>
+    </Modal>
   );
 };
 

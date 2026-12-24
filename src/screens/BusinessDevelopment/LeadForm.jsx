@@ -517,8 +517,8 @@ const LeadForm = ({ route, navigation, onSubmit, onCancel }) => {
                     <View style={styles.col}>
                       <Input keyboardType="phone-pad" maxLength={10} label="Phone Number" style={formStyles.input} value={values.phone} onChangeText={(v) => {
                         const numeric = v.replace(/\D/g, ''); // only digits
-                        if (numeric.length <= 10){ setFieldValue('phone', numeric);}
-                      
+                        if (numeric.length <= 10) { setFieldValue('phone', numeric); }
+
                       }} />
                       {touched.phone && errors.phone && (
                         <Text style={styles.fieldError}>{errors.phone}</Text>
@@ -564,8 +564,15 @@ const LeadForm = ({ route, navigation, onSubmit, onCancel }) => {
               {openSection2 && (
                 <View style={styles.sectionBody}>
                   <View style={styles.row}>
-                    <View style={styles.col}>
-                      <Input label="Opportunity Brief" required style={formStyles.input} inputBoxStyle={(touched.brief && errors.brief) ? styles.inputError : null} value={values.brief} onChangeText={(v) => { setStatus && setStatus(undefined); setFieldValue('brief', v); }} />
+                    <View 
+                    style={styles.col}
+                    >
+                      <Input label="Opportunity Brief"
+                        required
+                        // style={formStyles.input}
+                        inputBoxStyle={(touched.brief && errors.brief) ? styles.inputError : null}
+                        value={values.brief}
+                        onChangeText={(v) => { setStatus && setStatus(undefined); setFieldValue('brief', v); }} />
                       {touched.brief && errors.brief && (
                         <Text style={styles.fieldError}>{errors.brief}</Text>
                       )}
@@ -786,7 +793,7 @@ const LeadForm = ({ route, navigation, onSubmit, onCancel }) => {
             />
             <View style={styles.footerBar}>
               <View style={formStyles.actionsRow}>
-                <TouchableOpacity activeOpacity={0.85} style={[formStyles.primaryBtn,{paddingVertical: hp(1.4)}]} onPress={onSave} disabled={isSubmitting}>
+                <TouchableOpacity activeOpacity={0.85} style={[formStyles.primaryBtn, { paddingVertical: hp(1.4) }]} onPress={onSave} disabled={isSubmitting}>
                   <Text style={formStyles.primaryBtnText}>
                     {isSubmitting ? (isEditMode ? 'Updating...' : 'Saving...') : (isEditMode ? 'Update' : 'Save')}
                   </Text>
@@ -812,7 +819,7 @@ const styles = StyleSheet.create({
   fieldError: {
     color: '#ef4444',
     fontSize: rf(2.8),
-    marginTop: hp(0.2),
+    // marginTop: hp(0.1),
     marginLeft: wp(1),
   },
 
@@ -859,6 +866,7 @@ const styles = StyleSheet.create({
   inputError: {
     borderColor: '#ef4444',
     borderWidth: 1,
+    marginBottom: 0,
   },
 
   errorAbove: {

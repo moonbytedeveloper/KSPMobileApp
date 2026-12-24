@@ -149,7 +149,7 @@ const screenTheme = {
 export const inputStyles = StyleSheet.create({
   container: {
     width: '100%',
-    marginBottom: hp(1.6),
+    marginBottom: hp(0.5),
   },
   label: {
     marginBottom: hp(0.6),

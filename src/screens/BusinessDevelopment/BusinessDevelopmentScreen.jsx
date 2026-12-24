@@ -87,8 +87,8 @@ const BusinessDevelopmentScreen = () => {
     } catch (e) {
       setData([]);
       setTotalRecords(0);
-  const msg = (e?.response?.data?.Message) || (e?.response?.data?.message) || (e?.message) || 'Failed to load leads';
-  setApiError(String(msg || '').trim());
+      const msg = (e?.response?.data?.Message) || (e?.response?.data?.message) || (e?.message) || 'Failed to load leads';
+      setApiError(String(msg || '').trim());
     } finally {
       setLoading(false);
     }
@@ -234,24 +234,24 @@ const BusinessDevelopmentScreen = () => {
           rightButtonLabel="Add New Lead"
           onRightPress={() => navigation.navigate('ManageLead', { isEditMode: false })}
         />
-        {!(data.length === 0) && 
-        <View style={styles.paginationContainer}>
-          <View style={styles.itemsPerPageContainer}>
-            <Text style={styles.paginationLabel}>Show:</Text>
-            <Dropdown
-              placeholder="10"
-              value={itemsPerPage}
-              options={itemsPerPageOptions}
-              onSelect={handleItemsPerPageChange}
-              hideSearch
-              maxPanelHeightPercent={15}
-              inputBoxStyle={{ paddingHorizontal: wp(3.2) }}
-              style={{ width: wp(14), marginBottom: hp(1.1),marginEnd: wp(2) }}
-             
-            />
-            <Text style={styles.paginationLabel}>entries</Text>
-          </View>
-        </View>}
+        {!(data.length === 0) &&
+          <View style={styles.paginationContainer}>
+            <View style={styles.itemsPerPageContainer}>
+              <Text style={styles.paginationLabel}>Show:</Text>
+              <Dropdown
+                placeholder="10"
+                value={itemsPerPage}
+                options={itemsPerPageOptions}
+                onSelect={handleItemsPerPageChange}
+                hideSearch
+                maxPanelHeightPercent={15}
+                inputBoxStyle={{ paddingHorizontal: wp(3.2) }}
+                style={{ width: wp(14), marginBottom: hp(1.1), marginEnd: wp(2) }}
+
+              />
+              <Text style={styles.paginationLabel}>entries</Text>
+            </View>
+          </View>}
         {/* Cards (scrollable) */}
         <View style={{ paddingHorizontal: SPACING.lg, flex: 1 }}>
 
@@ -313,7 +313,9 @@ const BusinessDevelopmentScreen = () => {
                       getENVUUID(),
                       getUUID(),
                     ]);
-                    await deleteLead({ uuid: item.uuid, overrides: { userUuid, cmpUuid, envUuid } });
+                    console.log('Calling deleteLead API:', { uuid: item.uuid, userUuid, cmpUuid, envUuid });
+                    const deleteResp = await deleteLead({ uuid: item.uuid, overrides: { userUuid, cmpUuid, envUuid } });
+                    console.log('deleteLead API response:', deleteResp);
                     await fetchWonLeads(currentPage, itemsPerPage, searchValue);
                   } catch (e) {
                     console.log('Delete lead failed', e);
@@ -510,7 +512,7 @@ const styles = StyleSheet.create({
     color: '#111827',
     marginRight: wp(2),
   },
-  paginationDropdown: { 
+  paginationDropdown: {
     marginHorizontal: wp(1),
     zIndex: 1000,
     position: 'relative',
@@ -548,7 +550,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: wp(2),
   },
   apiErrorWrap: {
-    flex:1,
+    flex: 1,
     minHeight: hp(20),
     alignItems: 'center',
     justifyContent: 'center',
