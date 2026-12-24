@@ -183,7 +183,7 @@ const ManageSalesOrder = () => {
 
       // Sales Inquiry display (support multiple key names and nested structures)
       // InquiryNo from API response should be treated as the UUID for Sales Inquiry
-      const sinqUuid = data?.InquiryNo || data?.SalesInquiryUUID || data?.SalesInquiryId || data?.SalesInquiry || data?.SalesInquiryUuid || data?.Header?.SalesInquiryUUID || data?.Header?.SalesInquiryId || null;
+      const sinqUuid = data?.InquiryUUID || data?.SalesInquiryUUID || data?.SalesInquiryId || data?.SalesInquiry || data?.SalesInquiryUuid || data?.Header?.InquiryUUID || data?.Header?.SalesInquiryUUID || data?.Header?.SalesInquiryId || data?.InquiryNo || null;
       // immediate attempt to set SalesInquiry display value from many possible keys
       const immediateInquiryNo = data?.SalesInquiryNo || data?.SalesInquiryNumber || data?.SalesInquiry || data?.InquiryNo || data?.InquiryNumber || data?.Inquiry || data?.Header?.SalesInquiryNo || data?.Header?.InquiryNo || data?.Header?.SalesInquiryNumber || null;
 
@@ -329,10 +329,10 @@ const ManageSalesOrder = () => {
         if (headerTax !== null && typeof headerTax !== 'undefined') setTotalTax(String(headerTax));
         if (headerTotal !== null && typeof headerTotal !== 'undefined') setServerTotalAmount(String(headerTotal));
       } catch (e) { /* ignore */ }
-      console.log(data.Currency,'501');
-      
-      if(data?.currency ||data?.Currency !== undefined) {
-            setCurrency(data.Currency || data?.currency || '');
+      console.log(data.Currency, '501');
+
+      if (data?.currency || data?.Currency !== undefined) {
+        setCurrency(data.Currency || data?.currency || '');
       }
       // Prefill notes, terms, shipping charges, adjustments
       if (data?.Notes || data?.CustomerNotes || data?.Note) {
@@ -364,7 +364,7 @@ const ManageSalesOrder = () => {
         CustomerUUID: data?.CustomerUUID || data?.CustomerId || data?.Customer || data?.CustomerUUID || '',
         CustomerName: data?.CustomerName || data?.CustomerDisplayName || data?.Customer || '',
         ProjectUUID: data?.ProjectUUID || data?.ProjectId || data?.Project || data?.ProjectUUID || projectUUID || '',
-        ProjectName: data?.ProjectTitle || data?.ProjectName || data?.Project || project || '',
+        ProjectName: data?.ProjectNo || data?.ProjectTitle || data?.ProjectName || data?.Project || project || '',
         PaymentTermUUID: data?.PaymentTermUUID || data?.PaymentTerm || paymentTermUuid || '',
         PaymentTermName: data?.PaymentTermName || data?.PaymentTerm || '',
         PaymentMethodUUID: data?.PaymentMethodUUID || data?.PaymentMethod || data?.Mode || paymentMethodUUID || '',
@@ -1278,6 +1278,14 @@ const ManageSalesOrder = () => {
           // load master items for Item dropdown (pass mode so API can return Sales-specific items)
           getItems({ mode: 'Sales' }),
         ]);
+        console.log("this is the response of getCustomer", JSON.stringify(custResp, null, 2))
+        console.log("this is the response of getPaymentTerms", JSON.stringify(termsResp, null, 2))
+        console.log("this is the response of getPaymentMethods", JSON.stringify(methodsResp, null, 2))
+        console.log("this is the response of getCountries", JSON.stringify(countriesResp, null, 2))
+        console.log("this is the response of getAllSalesInquiryNumbers", JSON.stringify(inquiriesResp, null, 2))
+        console.log("this is the response of getItems", JSON.stringify(itemsResp, null, 2))
+
+
 
         const custList = extractArray(custResp);
         console.log('getCustomers resp ->', custResp);
@@ -2153,7 +2161,7 @@ const ManageSalesOrder = () => {
     // scroll to top of create order section if needed by expanding it
     setExpandedIds([4]);
   };
-  console.log(currentItem,101);
+  console.log(currentItem, 101);
 
   const handleCreateOrder = async () => {
     setIsSavingHeader(true);
@@ -3479,7 +3487,7 @@ const ManageSalesOrder = () => {
                           }
 
                           // Fallback: set the primitive as the name and default qty
-                          setCurrentItem(ci => ({ ...ci, itemName: v, itemNameUuid: null, quantity: (ci?.quantity && String(ci.quantity).trim() !== '') ? ci.quantity : '1'}));
+                          setCurrentItem(ci => ({ ...ci, itemName: v, itemNameUuid: null, quantity: (ci?.quantity && String(ci.quantity).trim() !== '') ? ci.quantity : '1' }));
                         }}
                         renderInModal={true}
                         inputBoxStyle={[inputStyles.box, { width: '100%' }]}
@@ -3848,7 +3856,7 @@ const ManageSalesOrder = () => {
                   </View>
 
                   <Text style={styles.value}>
-                     {currency}{parseFloat(adjustments || 0).toFixed(2)}
+                    {currency}{parseFloat(adjustments || 0).toFixed(2)}
                   </Text>
                 </View>
 
@@ -3870,7 +3878,7 @@ const ManageSalesOrder = () => {
                       const subtotal = parseFloat(computeSubtotal()) || 0;
                       const tax = parseFloat(totalTax) || 0;
                       const displayed = subtotal + (parseFloat(shippingCharges) || 0) + (parseFloat(adjustments) || 0) + tax;
-                      return  `${currency}${displayed.toFixed(2)}`;
+                      return `${currency}${displayed.toFixed(2)}`;
                     })()}
                   </Text>
                 </View>

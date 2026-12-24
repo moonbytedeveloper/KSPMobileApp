@@ -1030,7 +1030,7 @@ const ManageLeadProposal = ({ navigation, route }) => {
           setSubmittedDate(formatUiDate(d));
         }}
         title="Select Submitted Date"
-        minDate={new Date()}
+        maxDate={new Date()}
       />
       <DatePickerBottomSheet
         isVisible={openFollow}

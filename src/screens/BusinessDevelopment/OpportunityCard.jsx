@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, Modal } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { wp, hp, rf } from '../../utils/responsive';
 import { BottomSheetModal, BottomSheetView, BottomSheetBackdrop } from '@gorhom/bottom-sheet';
@@ -360,28 +360,15 @@ const OpportunityCard = ({
           </View>
         )}
       </View>
-      {/* Inline Bottom Sheet for Update Status */}
-      <BottomSheetModal
-        ref={sheetRef}
-        snapPoints={snapPoints}
-        enablePanDownToClose
-        enableContentPanningGesture={false}
-        onDismiss={() => setPickerVisible(false)}
-        onChange={(index) => setCurrentSnapIndex(index)}
-        handleIndicatorStyle={styles.bsHandle}
-        handleStyle={{ backgroundColor: 'transparent' }}
-        backgroundStyle={styles.bsBackground}
-        backdropComponent={(props) => (
-          <BottomSheetBackdrop
-            {...props}
-            appearsOnIndex={0}
-            disappearsOnIndex={-1}
-            opacity={0.45}
-            pressBehavior="close"
-          />
-        )}
+      {/* Inline Modal for Update Status */}
+      <Modal
+        visible={pickerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPickerVisible(false)}
       >
-        <BottomSheetView style={styles.bsContent}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center', padding: wp(5) }}>
+          <View style={[styles.bsContent, { backgroundColor: '#fff', borderRadius: RADIUS.lg, width: '100%', paddingVertical: hp(2.5), paddingHorizontal: wp(5) }]}>
           {/* Header */}
           <View style={styles.bsHeaderRow}>
             <Text style={[text.title, styles.bsTitle]}>Update Lead Status</Text>
@@ -550,62 +537,51 @@ const OpportunityCard = ({
               </TouchableOpacity>
             </>
           )}
-        </BottomSheetView>
-      </BottomSheetModal >
+          </View>
+        </View>
+      </Modal>
 
-      {/* Delete Confirmation Bottom Sheet */}
-      < BottomSheetModal
-        ref={deleteSheetRef}
-        snapPoints={deleteSnapPoints}
-        enablePanDownToClose
-        enableContentPanningGesture={false}
-        onDismiss={handleDeleteCancel}
-        handleIndicatorStyle={styles.bsHandle}
-        handleStyle={{ backgroundColor: 'transparent' }
-        }
-        backgroundStyle={styles.bsBackground}
-        backdropComponent={(props) => (
-          <BottomSheetBackdrop
-            {...props}
-            appearsOnIndex={0}
-            disappearsOnIndex={-1}
-            opacity={0.45}
-            pressBehavior="close"
-          />
-        )}
+      {/* Delete Confirmation Modal */}
+      <Modal
+        visible={deleteConfirmVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={handleDeleteCancel}
       >
-        <BottomSheetView style={styles.bsContent}>
-          {/* Warning Icon */}
-          <View style={styles.deleteIconCircle}>
-            <Icon name="warning" size={rf(8)} color={COLORS.warning} />
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center', padding: wp(5) }}>
+          <View style={[styles.bsContent, { backgroundColor: '#fff', borderRadius: RADIUS.lg, width: '100%', paddingVertical: hp(3), paddingHorizontal: wp(5), alignItems: 'center' }]}>
+            {/* Warning Icon */}
+            <View style={styles.deleteIconCircle}>
+              <Icon name="warning" size={rf(8)} color={COLORS.warning} />
+            </View>
+
+            {/* Title */}
+            <Text style={[text.title, styles.deleteTitle]}>Are you Sure?</Text>
+
+            {/* Warning Message */}
+            <Text style={[text.body, styles.deleteMessage]}>You won't be able to revert this!</Text>
+
+            {/* Action Buttons */}
+            <View style={styles.deleteActionRow}>
+              <TouchableOpacity
+                style={styles.deleteConfirmBtn}
+                activeOpacity={0.8}
+                onPress={handleDeleteConfirm}
+              >
+                <Text style={[text.subtitle, styles.deleteConfirmBtnText]}>Yes, delete it!</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.deleteCancelBtn}
+                activeOpacity={0.8}
+                onPress={handleDeleteCancel}
+              >
+                <Text style={[text.subtitle, styles.deleteCancelBtnText]}>No, Cancel!</Text>
+              </TouchableOpacity>
+            </View>
           </View>
-
-          {/* Title */}
-          <Text style={[text.title, styles.deleteTitle]}>Are you Sure?</Text>
-
-          {/* Warning Message */}
-          <Text style={[text.body, styles.deleteMessage]}>You won't be able to revert this!</Text>
-
-          {/* Action Buttons */}
-          <View style={styles.deleteActionRow}>
-            <TouchableOpacity
-              style={styles.deleteConfirmBtn}
-              activeOpacity={0.8}
-              onPress={handleDeleteConfirm}
-            >
-              <Text style={[text.subtitle, styles.deleteConfirmBtnText]}>Yes, delete it!</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.deleteCancelBtn}
-              activeOpacity={0.8}
-              onPress={handleDeleteCancel}
-            >
-              <Text style={[text.subtitle, styles.deleteCancelBtnText]}>No, Cancel!</Text>
-            </TouchableOpacity>
-          </View>
-        </BottomSheetView>
-      </BottomSheetModal >
+        </View>
+      </Modal>
 
     </>
   );

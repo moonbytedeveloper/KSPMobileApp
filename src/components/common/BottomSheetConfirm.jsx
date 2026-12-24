@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import { BottomSheetModal, BottomSheetView, BottomSheetBackdrop } from '@gorhom/bottom-sheet';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { wp, hp, rf } from '../../utils/responsive';
@@ -33,21 +33,14 @@ const BottomSheetConfirm = ({
   const hasCancel = !!cancelText;
 
   return (
-    <BottomSheetModal
-      ref={sheetRef}
-      snapPoints={snapPoints}
-      enablePanDownToClose
-      enableContentPanningGesture={false}
-      onDismiss={closeSheet}
-      handleIndicatorStyle={styles.handle}
-      handleStyle={{ backgroundColor: 'transparent' }}
-      backgroundStyle={styles.sheetBackground}
-      backdropComponent={(props) => (
-        <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.45} pressBehavior="close" />
-      )}
-      
+    <Modal
+      visible={!!visible}
+      transparent
+      animationType="fade"
+      onRequestClose={closeSheet}
     >
-      <BottomSheetView style={styles.sheetContent}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center', padding: wp(5) }}>
+        <View style={[styles.sheetContent, { backgroundColor: '#fff', borderRadius: 16, width: '100%', paddingVertical: hp(3) }]}>
         <View style={styles.iconWrapper}>
           <Svg width={rf(10)} height={rf(10)} viewBox="0 0 48 48">
             <Circle cx="24" cy="24" r="22" stroke="#d4a016" strokeWidth="2.5" fill="none" />
@@ -82,8 +75,9 @@ const BottomSheetConfirm = ({
             </TouchableOpacity>
           )}
         </View>
-      </BottomSheetView>
-    </BottomSheetModal>
+        </View>
+      </View>
+    </Modal>
   );
 };
 
