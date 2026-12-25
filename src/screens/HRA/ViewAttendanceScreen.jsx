@@ -1,35 +1,39 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
-import { BottomSheetModal, BottomSheetView, BottomSheetBackdrop } from '@gorhom/bottom-sheet';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Keyboard } from 'react-native';
+import { BottomSheetModal, BottomSheetView, BottomSheetBackdrop, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import AppHeader from '../../components/common/AppHeader';
 import { wp, hp, rf, safeAreaTop } from '../../utils/responsive';
-import { buttonStyles, COLORS, TYPOGRAPHY ,SPACING,RADIUS} from '../styles/styles'
+import { buttonStyles, COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../styles/styles'
 import { getHRAApproveLeaves, approveOrRejectLeave } from '../../api/authServices';
 import { getUUID, getCMPUUID, getENVUUID, getReportingDesignation } from '../../api/tokenStorage';
 const LeaveCard = ({ leave, onActionPress, getStatusColor, getStatusBgColor }) => {
-  
-const StatusBadge = ({ label = 'Pending' }) => {
-  const palette = {
-    Pending: { bg: COLORS.warningBg, color: COLORS.warning, border: COLORS.warning },
-    'Not Updated': { bg: COLORS.divider, color: 'gray', border: 'gray' },
-    Submitted: { bg: COLORS.infoBg, color: COLORS.info, border: COLORS.info },
-    Approved: { bg: COLORS.successBg, color: COLORS.success, border: COLORS.success },
-    Closed: { bg: COLORS.dangerBg, color: COLORS.danger, border: COLORS.danger },
-  };
-  
-  const theme = palette[label] || palette.Pending;
 
-  return (
-    <View style={[{ borderWidth: 1,paddingVertical: hp(0.2),paddingHorizontal: SPACING.sm,
-      borderRadius: RADIUS.md,}, { backgroundColor: theme.bg, borderColor: theme.border }]}> 
-      <Text style={[{ fontSize: 9,
-      fontWeight: '600',
-      padding: 1 }, { color: theme.color }]}>{label}</Text>
-    </View>
-  );
- 
-};
+  const StatusBadge = ({ label = 'Pending' }) => {
+    const palette = {
+      Pending: { bg: COLORS.warningBg, color: COLORS.warning, border: COLORS.warning },
+      'Not Updated': { bg: COLORS.divider, color: 'gray', border: 'gray' },
+      Submitted: { bg: COLORS.infoBg, color: COLORS.info, border: COLORS.info },
+      Approved: { bg: COLORS.successBg, color: COLORS.success, border: COLORS.success },
+      Closed: { bg: COLORS.dangerBg, color: COLORS.danger, border: COLORS.danger },
+    };
+
+    const theme = palette[label] || palette.Pending;
+
+    return (
+      <View style={[{
+        borderWidth: 1, paddingVertical: hp(0.2), paddingHorizontal: SPACING.sm,
+        borderRadius: RADIUS.md,
+      }, { backgroundColor: theme.bg, borderColor: theme.border }]}>
+        <Text style={[{
+          fontSize: 9,
+          fontWeight: '600',
+          padding: 1
+        }, { color: theme.color }]}>{label}</Text>
+      </View>
+    );
+
+  };
 
   return (
     <View style={styles.leaveCard}>
@@ -56,7 +60,7 @@ const StatusBadge = ({ label = 'Pending' }) => {
 
       <View style={styles.divider} />
 
-      <TouchableOpacity onPress={() => onActionPress(leave)} style={[buttonStyles.buttonNeutralFill, buttonStyles.scheduleBtn ]}>
+      <TouchableOpacity onPress={() => onActionPress(leave)} style={[buttonStyles.buttonNeutralFill, buttonStyles.scheduleBtn]}>
         <Text style={buttonStyles.iconSchedule}>View Details & Action</Text>
       </TouchableOpacity>
     </View>
@@ -71,6 +75,8 @@ const ViewAttendanceScreen = ({ navigation }) => {
   const snapPoints = useMemo(() => [hp(70)], []);
   const rejectSheetRef = useRef(null);
   const [actionMsg, setActionMsg] = useState('');
+  const [approving, setApproving] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
   const [rejectMsg, setRejectMsg] = useState('');
 
   const [attendanceData, setAttendanceData] = useState([]);
@@ -85,9 +91,9 @@ const ViewAttendanceScreen = ({ navigation }) => {
           getENVUUID(),
         ]);
         if (!userUuid || !cmpUuid || !envUuid) return;
-        const resp = await getHRAApproveLeaves({approverDesignationUuid: await getReportingDesignation(), cmpUuid, envUuid }); 
+        const resp = await getHRAApproveLeaves({ approverDesignationUuid: await getReportingDesignation(), cmpUuid, envUuid });
         const raw = resp;
-        console.log(resp,'raw');
+        console.log(resp, 'raw');
         let list = [];
         if (Array.isArray(raw)) list = raw;
         else if (Array.isArray(raw?.Records)) list = raw.Records;
@@ -157,6 +163,8 @@ const ViewAttendanceScreen = ({ navigation }) => {
   };
 
   const handleApprove = async () => {
+    if (approving) return;
+    setApproving(true);
     try {
       const resp = await approveOrRejectLeave({ headUuid: selectedLeave?.id, action: 'Approve', remark: '' });
       const msg = (resp?.Message) || (resp?.message) || 'Approved successfully';
@@ -170,6 +178,8 @@ const ViewAttendanceScreen = ({ navigation }) => {
     } catch (e) {
       const msg = (e?.response?.data?.Message) || (e?.message) || 'Failed to approve';
       setActionMsg(String(msg));
+    } finally {
+      setApproving(false);
     }
   };
 
@@ -179,6 +189,8 @@ const ViewAttendanceScreen = ({ navigation }) => {
   };
 
   const handleRejectConfirm = async () => {
+    if (rejecting) return;
+    setRejecting(true);
     try {
       const resp = await approveOrRejectLeave({ headUuid: selectedLeave?.id, action: 'Reject', remark });
       const msg = (resp?.Message) || (resp?.message) || 'Rejected successfully';
@@ -193,23 +205,29 @@ const ViewAttendanceScreen = ({ navigation }) => {
     } catch (e) {
       const msg = (e?.response?.data?.Message) || (e?.message) || 'Failed to reject';
       setRejectMsg(String(msg));
+    } finally {
+      setRejecting(false);
     }
   };
 
-  const closeSheet = () => {
-    sheetRef.current?.dismiss();
+  const resetSheetState = () => {
     setSelectedLeave(null);
     setRemark('');
     setActionMsg('');
   };
 
+  const closeSheet = () => {
+    sheetRef.current?.dismiss();
+    resetSheetState();
+  };
+
   return (
     <View style={styles.safeArea}>
       <AppHeader
-          title="Approve Leave"
-          onLeftPress={() => navigation.goBack()}
-          onRightPress={() => navigation.navigate('Notification')}
-        />
+        title="Approve Leave"
+        onLeftPress={() => navigation.goBack()}
+        onRightPress={() => navigation.navigate('Notification')}
+      />
       <View style={styles.container}>
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -227,103 +245,121 @@ const ViewAttendanceScreen = ({ navigation }) => {
 
           {attendanceData.length === 0 && (
             <View style={styles.emptyBox}>
-              <Text style={styles.emptyText}>No attendance records found.</Text>
+              <Text style={styles.emptyText}>No leave records found.</Text>
             </View>
           )}
         </ScrollView>
 
         {/* Bottom Sheet Modal */}
         <BottomSheetModal
-        ref={sheetRef}
-        snapPoints={snapPoints}
-        enablePanDownToClose
-        enableContentPanningGesture={false}
-        onDismiss={closeSheet}
-        handleIndicatorStyle={styles.handle}
-        handleStyle={{ backgroundColor: 'transparent' }}
-        backgroundStyle={styles.sheetBackground}
-        backdropComponent={(props) => (
-          <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.45} pressBehavior="close" />
-        )}
-      >
-        <BottomSheetView style={styles.sheetContent}>
-          {/* Modal Header */}
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Leave Information</Text>
-            <TouchableOpacity onPress={closeSheet} style={styles.closeButton}>
-              <Icon name="close" size={rf(5)} color="#6b7280" />
-            </TouchableOpacity>
-          </View>
-          {actionMsg ? (
-            <Text style={styles.apiMsg}>{actionMsg}</Text>
-          ) : null}
-
-          {selectedLeave && (
-            <View style={styles.leaveDetails}>
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Applied By:</Text>
-                <Text style={styles.detailValue}>{selectedLeave.leaveDetails.appliedBy}</Text>
-              </View>
-              
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Leave Start Date:</Text>
-                <Text style={styles.detailValue}>{selectedLeave.leaveDetails.leaveStartDate}</Text>
-              </View>
-              
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Leave End Date:</Text>
-                <Text style={styles.detailValue}>{selectedLeave.leaveDetails.leaveEndDate}</Text>
-              </View>
-              
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Leave Type:</Text>
-                <Text style={styles.detailValue}>{selectedLeave.leaveDetails.leaveType}</Text>
-              </View>
-              
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Leave Parameter:</Text>
-                <Text style={styles.detailValue}>{selectedLeave.leaveDetails.leaveParameter}</Text>
-              </View>
-              
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Reason:</Text>
-                <Text style={styles.detailValue}>{selectedLeave.leaveDetails.reason}</Text>
-              </View>
-              
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Contact No:</Text>
-                <Text style={styles.detailValue}>{selectedLeave.leaveDetails.contactNo}</Text>
-              </View>
-              
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Status:</Text>
-                <Text style={[styles.statusBadge, { 
-                  color: getStatusColor(selectedLeave.leaveDetails.status),
-                  backgroundColor: getStatusBgColor(selectedLeave.leaveDetails.status)
-                }]}>
-                  {selectedLeave.leaveDetails.status}
-                </Text>
-              </View>
-
-              {/* Action Buttons */}
-              <View style={styles.actionButtonsContainer}>
-                <TouchableOpacity style={styles.buttonPositive} onPress={handleApprove} activeOpacity={0.85}>
-                  <Text style={styles.buttonPositiveText}>Approve</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.buttonNegative} onPress={handleReject} activeOpacity={0.85}>
-                  <Text style={styles.buttonNegativeText}>Reject</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
+          ref={sheetRef}
+          snapPoints={snapPoints}
+          stackBehavior="replace"
+          enablePanDownToClose
+          enableContentPanningGesture={false}
+          onDismiss={resetSheetState}
+          handleIndicatorStyle={styles.handle}
+          handleStyle={{ backgroundColor: 'transparent' }}
+          backgroundStyle={styles.sheetBackground}
+          backdropComponent={(props) => (
+            <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.45} pressBehavior="close" />
           )}
-        </BottomSheetView>
+        >
+          <BottomSheetView style={styles.sheetContent}>
+            {/* Modal Header */}
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Leave Information</Text>
+              <TouchableOpacity onPress={closeSheet} style={styles.closeButton}>
+                <Icon name="close" size={rf(5)} color="#6b7280" />
+              </TouchableOpacity>
+            </View>
+            {actionMsg ? (
+              <Text style={styles.apiMsg}>{actionMsg}</Text>
+            ) : null}
+
+            {selectedLeave && (
+              <View style={styles.leaveDetails}>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Applied By:</Text>
+                  <Text style={styles.detailValue}>{selectedLeave.leaveDetails.appliedBy}</Text>
+                </View>
+
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Leave Start Date:</Text>
+                  <Text style={styles.detailValue}>{selectedLeave.leaveDetails.leaveStartDate}</Text>
+                </View>
+
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Leave End Date:</Text>
+                  <Text style={styles.detailValue}>{selectedLeave.leaveDetails.leaveEndDate}</Text>
+                </View>
+
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Leave Type:</Text>
+                  <Text style={styles.detailValue}>{selectedLeave.leaveDetails.leaveType}</Text>
+                </View>
+
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Leave Parameter:</Text>
+                  <Text style={styles.detailValue}>{selectedLeave.leaveDetails.leaveParameter}</Text>
+                </View>
+
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Reason:</Text>
+                  <Text style={styles.detailValue}>{selectedLeave.leaveDetails.reason}</Text>
+                </View>
+
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Contact No:</Text>
+                  <Text style={styles.detailValue}>{selectedLeave.leaveDetails.contactNo}</Text>
+                </View>
+
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Status:</Text>
+                  <Text style={[styles.statusBadge, {
+                    color: getStatusColor(selectedLeave.leaveDetails.status),
+                    backgroundColor: getStatusBgColor(selectedLeave.leaveDetails.status)
+                  }]}>
+                    {selectedLeave.leaveDetails.status}
+                  </Text>
+                </View>
+
+                {/* Action Buttons */}
+                <View style={styles.actionButtonsContainer}>
+                  <TouchableOpacity
+                    style={[styles.buttonPositive, approving && { opacity: 0.7 }]}
+                    onPress={handleApprove}
+                    disabled={approving}
+                    activeOpacity={0.85}
+                  >
+                    {approving ? (
+                      <ActivityIndicator size="small" color="#fff" />
+                    ) : (
+                      <Text style={styles.buttonPositiveText}>Approve</Text>
+                    )}
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.buttonNegative}
+                    onPress={handleReject}
+                    disabled={approving}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={styles.buttonNegativeText}>Reject</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+          </BottomSheetView>
         </BottomSheetModal>
 
         {/* Reject Remark Bottom Sheet */}
         <BottomSheetModal
           ref={rejectSheetRef}
-          snapPoints={[hp(40)]}
+          enableDynamicSizing
           enablePanDownToClose
+          keyboardBehavior="interactive"
+          keyboardBlurBehavior="restore"
+          android_keyboardInputMode="adjustResize"
           handleIndicatorStyle={styles.handle}
           handleStyle={{ backgroundColor: 'transparent' }}
           backgroundStyle={styles.sheetBackground}
@@ -334,14 +370,14 @@ const ViewAttendanceScreen = ({ navigation }) => {
           <BottomSheetView style={styles.sheetContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Reject Remark</Text>
-              <TouchableOpacity onPress={() => { rejectSheetRef.current?.dismiss(); }} style={styles.closeButton}>
+              <TouchableOpacity onPress={() => { Keyboard.dismiss(); rejectSheetRef.current?.dismiss(); }} style={styles.closeButton}>
                 <Icon name="close" size={rf(5)} color="#6b7280" />
               </TouchableOpacity>
             </View>
             {rejectMsg ? (
               <Text style={styles.apiMsg}>{rejectMsg}</Text>
             ) : null}
-            <TextInput
+            <BottomSheetTextInput
               style={styles.remarkInput}
               placeholder="Enter rejection remark..."
               placeholderTextColor="#9ca3af"
@@ -351,8 +387,17 @@ const ViewAttendanceScreen = ({ navigation }) => {
               numberOfLines={4}
             />
             <View style={styles.actionButtonsContainer}>
-              <TouchableOpacity style={styles.buttonNegative} onPress={handleRejectConfirm} activeOpacity={0.85}>
-                <Text style={styles.buttonNegativeText}>Submit Remark</Text>
+              <TouchableOpacity
+                style={[styles.buttonNegative, rejecting && { opacity: 0.7 }]}
+                onPress={handleRejectConfirm}
+                disabled={rejecting}
+                activeOpacity={0.85}
+              >
+                {rejecting ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Text style={styles.buttonNegativeText}>Submit Remark</Text>
+                )}
               </TouchableOpacity>
             </View>
           </BottomSheetView>

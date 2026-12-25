@@ -152,7 +152,7 @@ const Dropdown = ({
         <Text style={[
           styles.inputPlaceholder,
           displayValue ? styles.inputValue : null,
-          { fontSize: 12.5, fontFamily: TYPOGRAPHY.fontFamilyRegular },
+          { fontSize: rf(3.6), fontFamily: TYPOGRAPHY.fontFamilyRegular },
           textStyle,
         ]}>
           {displayValue || placeholder}

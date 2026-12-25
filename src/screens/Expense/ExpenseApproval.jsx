@@ -1,7 +1,8 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert } from 'react-native';
-import { BottomSheetModal, BottomSheetView, BottomSheetBackdrop } from '@gorhom/bottom-sheet';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Keyboard } from 'react-native';
+import { BottomSheetModal, BottomSheetView, BottomSheetBackdrop, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import Icon from 'react-native-vector-icons/MaterialIcons';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import AppHeader from '../../components/common/AppHeader';
 import Loader from '../../components/common/Loader';
 import Dropdown from '../../components/common/Dropdown';
@@ -10,7 +11,7 @@ import { wp, hp, rf, safeAreaTop } from '../../utils/responsive';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY, text, layout, SHADOW, buttonStyles } from '../styles/styles';
 import { DrawerActions } from '@react-navigation/native';
 import { getApprovedByMeExpenses, getSoleApprovalData, fetchExpenseLinesByHeader, getApprovalDetails, processApprovalOrRejection, getMyApprovedExpenses, getMyRejectedExpenses, getPendingApprovals, fetchUserProjects, getEmployees, getExpenseSlip } from '../../api/authServices';
-  
+
 const sampleProjects = [
   { id: 'p1', name: 'Project Alpha', tasks: ['Design', 'Development', 'Testing'] },
   { id: 'p2', name: 'Project Beta', tasks: ['Research', 'Implementation'] },
@@ -100,7 +101,7 @@ const ExpenseDataComponent = ({ data, onActionPress, getStatusColor, getStatusBg
                         <Icon name="fact-check" size={rf(5)} style={buttonStyles.iconEdit} />
                       </TouchableOpacity>
                       <TouchableOpacity onPress={() => onActionPress(item, 'reject')} activeOpacity={0.85} style={[buttonStyles.buttonNeutralFill, buttonStyles.deleteBtn]}>
-                        <Icon name="delete" size={rf(5)} style={buttonStyles.iconDelete} />
+                        <Ionicons name="close-circle-outline" size={rf(5)} style={buttonStyles.iconDelete} />
                       </TouchableOpacity>
                     </>
                   )}
@@ -382,7 +383,7 @@ const ExpenseApproval = ({ navigation }) => {
       const topKeys = apiData && typeof apiData === 'object' ? Object.keys(apiData) : [];
       const dataKeys = apiData?.Data && typeof apiData.Data === 'object' ? Object.keys(apiData.Data) : [];
       console.log('transformApiDataToComponentFormat keys:', { topKeys, dataKeys });
-    } catch (_) {}
+    } catch (_) { }
 
     const tryArrays = [];
     tryArrays.push(apiData?.Data?.data);
@@ -817,7 +818,7 @@ const ExpenseApproval = ({ navigation }) => {
       setShowErrorBottomSheet(false);
     }
   }, [error]);
- 
+
   const getStatusColor = (status) => {
     switch (status.toLowerCase()) {
       case 'approved':
@@ -935,7 +936,7 @@ const ExpenseApproval = ({ navigation }) => {
     }
 
     if (!reason.trim()) {
-      setError('Please provide a reason for rejection');
+      Alert.alert('Validation', 'Please provide a reason for rejection');
       return;
     }
 
@@ -950,7 +951,7 @@ const ExpenseApproval = ({ navigation }) => {
       });
 
       console.log('Rejection response:', response);
-      Alert.alert('Success', 'Expense has been rejected successfully');
+      Keyboard.dismiss();
       rejectSheetRef.current?.dismiss();
 
       // Refresh the data after successful rejection
@@ -963,6 +964,8 @@ const ExpenseApproval = ({ navigation }) => {
       } else if (activeTab === 'pendingApproval') {
         await fetchPendingApprovals();
       }
+
+      Alert.alert('Success', 'Expense has been rejected successfully');
     } catch (e) {
       console.error('Error rejecting expense:', e);
       setError(getReadableError(e, 'Failed to reject expense'));
@@ -1008,19 +1011,25 @@ const ExpenseApproval = ({ navigation }) => {
     approvalDetailsSheetRef.current?.dismiss();
   };
 
-  const closeSheet = (sheetRef) => {
-    sheetRef.current?.dismiss();
+  const resetSheetState = () => {
     setSelectedExpense(null);
     setSelectedAction('');
     setRemark('');
     setReason('');
     setApproveMode('form');
+    setError(null);
     // Clear expense details data when closing sheets
     setExpenseDetailsData(null);
     setExpenseDetailsError(null);
     // Clear approval details data when closing sheets
     setApprovalDetailsData(null);
     setApprovalDetailsError(null);
+  };
+
+  const closeSheet = (sheetRef) => {
+    Keyboard.dismiss();
+    sheetRef.current?.dismiss();
+    resetSheetState();
   };
 
   const tabs = [
@@ -1122,6 +1131,7 @@ const ExpenseApproval = ({ navigation }) => {
             <View style={styles.inlineHalf}>
               <Dropdown
                 placeholder={projectsLoading ? "Loading projects..." : "Project Name"}
+                renderInModal
                 value={selectedProject?.name}
                 options={projects.length ? projects : sampleProjects}
                 getLabel={(p) => p.name}
@@ -1143,6 +1153,7 @@ const ExpenseApproval = ({ navigation }) => {
             <View style={styles.inlineHalf}>
               <Dropdown
                 placeholder={employeesLoading ? "Loading employees..." : "Employee"}
+                renderInModal
                 value={selectedEmployee?.name}
                 options={employees}
                 getLabel={(e) => e.name}
@@ -1491,12 +1502,12 @@ const ExpenseApproval = ({ navigation }) => {
                       <Text style={styles.closeButtonText}>Close</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                  style={[styles.closeButtonStyle, printing && styles.disabledButton]}
-                  onPress={handlePrintTimesheet}
-                  disabled={printing}
-                >
-                  <Text style={styles.closeButtonText}>{printing ? 'Opening...' : 'Print'}</Text>
-                </TouchableOpacity>
+                      style={[styles.closeButtonStyle, printing && styles.disabledButton]}
+                      onPress={handlePrintTimesheet}
+                      disabled={printing}
+                    >
+                      <Text style={styles.closeButtonText}>{printing ? 'Opening...' : 'Print'}</Text>
+                    </TouchableOpacity>
                   </View>
                 </View>
               ) : (
@@ -1688,10 +1699,13 @@ const ExpenseApproval = ({ navigation }) => {
         {/* Reject Bottom Sheet */}
         <BottomSheetModal
           ref={rejectSheetRef}
-          snapPoints={snapPoints}
+          enableDynamicSizing
           enablePanDownToClose
           enableContentPanningGesture={false}
-          onDismiss={() => closeSheet(rejectSheetRef)}
+          keyboardBehavior="fillParent"
+          keyboardBlurBehavior="restore"
+          android_keyboardInputMode="adjustResize"
+          onDismiss={resetSheetState}
           handleIndicatorStyle={styles.handle}
           handleStyle={{ backgroundColor: 'transparent' }}
           backgroundStyle={styles.sheetBackground}
@@ -1708,7 +1722,7 @@ const ExpenseApproval = ({ navigation }) => {
             </View>
 
             <View style={styles.reasonSection}>
-              <TextInput
+              <BottomSheetTextInput
                 style={styles.reasonInput}
                 placeholder="Enter reason for rejection..."
                 placeholderTextColor="#9ca3af"
@@ -2221,7 +2235,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: hp(2),
     marginHorizontal: 'auto',
-    width:wp(35)
+    width: wp(35)
   },
   closeButtonText: {
     color: '#fff',

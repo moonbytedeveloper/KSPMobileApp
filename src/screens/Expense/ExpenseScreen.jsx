@@ -304,17 +304,28 @@ const ExpenseScreen = ({ navigation }) => {
         mapped.length;
       setTotalRecords(totalFromResponse);
     } catch (e) {
-      console.error('[ExpenseScreen] load error:', e);
-      setError(e?.message || 'Failed to load expenses');
+      if (e?.response?.status === 404) {
+        setExpenses([]);
+        setTotalRecords(0);
+        setError(null);
+      } else {
+        console.error('[ExpenseScreen] load error:', e);
+        setError(e?.message || 'Failed to load expenses');
+      }
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, searchValue]);
+  }, [currentPage, pageSize]);
 
-  // Load data when screen is focused
+  // Load data when screen is focused, and reset filters when leaving
   useFocusEffect(
     useCallback(() => {
       loadData();
+      return () => {
+        setSelectedProject(null);
+        setSelectedTask(null);
+        setSearchValue('');
+      };
     }, [loadData])
   );
 
@@ -398,7 +409,7 @@ const ExpenseScreen = ({ navigation }) => {
   // }
 
   // Show header + blocking loader when screen is first visited (no data yet)
-  if (loading ) {
+  if (loading && expenses.length === 0 && !searchValue) {
     return (
       <View style={styles.container}>
         <AppHeader
@@ -571,7 +582,7 @@ const ExpenseScreen = ({ navigation }) => {
 
 
         <ScrollView
-          contentContainerStyle={{ paddingVertical: hp(1.5), paddingHorizontal: wp(0.5), }}
+          contentContainerStyle={{ paddingTop: hp(1.5), paddingBottom: hp(12), paddingHorizontal: wp(0.5) }}
           showsVerticalScrollIndicator={false}
         >
           {filteredExpenses.map((item) => (
@@ -590,7 +601,7 @@ const ExpenseScreen = ({ navigation }) => {
             />
           ))}
 
-          {totalRecords > pageSize && (
+          {filteredExpenses.length > 0 && totalRecords > pageSize && (
             <View style={{}}>
               <Text style={styles.pageInfo}>
                 Showing {currentPage * pageSize + 1} to {Math.min((currentPage + 1) * pageSize, totalRecords)} of {totalRecords} entries

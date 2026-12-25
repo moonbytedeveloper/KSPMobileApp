@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  ScrollView, 
-  TouchableOpacity, 
-  TextInput 
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import AppHeader from '../../components/common/AppHeader';
@@ -18,7 +18,7 @@ import { getEmployees, getAttendance, submitAttendance } from '../../api/authSer
 import { getUUID, getCMPUUID, getENVUUID, getDisplayName } from '../../api/tokenStorage';
 
 // Date helpers: UI shows dd-MMM-yyyy, API payloads remain unchanged
-const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const parseDateFlexible = (val) => {
   if (!val) return null;
@@ -68,7 +68,7 @@ const formatDateApi = (d) => {
   return `${yy}-${mm}-${dd}`;
 };
 
-const HRAAttendance = ({navigation}) => {
+const HRAAttendance = ({ navigation }) => {
   const [openDropdown, setOpenDropdown] = useState(null);
   const [attendanceType, setAttendanceType] = useState('');
   const [selectedEmployee, setSelectedEmployee] = useState('');
@@ -90,44 +90,44 @@ const HRAAttendance = ({navigation}) => {
   const [showSuccessSheet, setShowSuccessSheet] = useState(false);
 
   // Sample data for dropdowns
-  const attendanceTypeOptions = ['Single', 'Bulk' ];
+  const attendanceTypeOptions = ['Single', 'Bulk'];
   const employeeOptions = employees.map(e => e?.EmployeeName || e?.Name || e?.DisplayName || e?.FullName || '');
-  const dateTypeOptions = ['Full Day','First Half','Second Half'];
+  const dateTypeOptions = ['Full Day', 'First Half', 'Second Half'];
 
   const loadEmployees = async () => {
     try {
       setLoadingEmployees(true);
-      
+
       // Load current user information
       const [currentUserUuid, currentUserDisplayName] = await Promise.all([
         getUUID(),
         getDisplayName()
       ]);
-      
+
       setCurrentUserInfo({
         uuid: currentUserUuid,
         displayName: currentUserDisplayName
       });
-      
+
       const resp = await getEmployees();
       const list = Array.isArray(resp?.Data) ? resp.Data : [];
-      
+
       // Filter out current user from employees list
       const filteredList = list.filter(emp => {
         const empUuid = emp?.Uuid || emp?.UUID || emp?.EmployeeUUID || emp?.EmpUuid;
         const empName = emp?.EmployeeName || emp?.Name || emp?.DisplayName || emp?.FullName || '';
-        
+
         // Filter by UUID if available, otherwise by name
         if (currentUserUuid && empUuid) {
           return empUuid !== currentUserUuid;
         } else if (currentUserDisplayName && empName) {
           return empName !== currentUserDisplayName;
         }
-        
+
         // If no current user info available, include all employees
         return true;
       });
-      
+
       setEmployees(filteredList);
     } catch (err) {
       console.log('Failed to load employees', err);
@@ -146,47 +146,47 @@ const HRAAttendance = ({navigation}) => {
         getENVUUID(),
         getUUID(),
       ]);
-      
+
       const dateString = selectedDate.toISOString().split('T')[0];
-      const resp = await getAttendance({ 
-        cmpUuid, 
-        envUuid, 
-        userUuid, 
-        date: dateString 
+      const resp = await getAttendance({
+        cmpUuid,
+        envUuid,
+        userUuid,
+        date: dateString
       });
-      
+
       const bulkData = Array.isArray(resp?.Data) ? resp.Data : [];
-      
+
       // Filter out current user from bulk employees list
       const filteredBulkData = bulkData.filter(emp => {
         const empUuid = emp?.RawUuid || emp?.Uuid || emp?.UUID;
         const empName = emp?.Employee || '';
-        
+
         // Filter by UUID if available, otherwise by name
         if (currentUserInfo.uuid && empUuid) {
           return empUuid !== currentUserInfo.uuid;
         } else if (currentUserInfo.displayName && empName) {
           return empName !== currentUserInfo.displayName;
         }
-        
+
         // If no current user info available, include all employees
         return true;
       });
-      
+
       setBulkEmployees(filteredBulkData);
-      
+
       // Auto-populate status map from API response
       const statusMap = {};
       filteredBulkData.forEach(emp => {
         if (emp.Employee) {
           // Map Format field to Present/Absent status
-          const status = emp.Format === 'Present' ? 'Present' : 
-                        emp.Format === 'Absent' ? 'Absent' : 'Unassigned';
+          const status = emp.Format === 'Present' ? 'Present' :
+            emp.Format === 'Absent' ? 'Absent' : 'Unassigned';
           statusMap[emp.Employee] = status;
         }
       });
       setEmployeeStatusMap(statusMap);
-      
+
     } catch (err) {
       console.log('Failed to load bulk attendance data', err);
       setBulkEmployees([]);
@@ -246,13 +246,13 @@ const HRAAttendance = ({navigation}) => {
 
     try {
       let payload;
-      
+
       if (attendanceType === 'Single') {
         // Single attendance payload
-        const selectedEmp = employees.find(emp => 
+        const selectedEmp = employees.find(emp =>
           (emp?.EmployeeName || emp?.Name || emp?.DisplayName || emp?.FullName) === selectedEmployee
         );
-        
+
         payload = {
           AttendenceType: "1",
           Employee_UUID: selectedEmp?.Uuid || selectedEmp?.UUID,
@@ -288,13 +288,13 @@ const HRAAttendance = ({navigation}) => {
       }
 
       console.log('Attendance payload:', JSON.stringify(payload, null, 2));
-      
+
       const response = await submitAttendance(payload);
       console.log('Attendance submitted successfully:', response);
-      
+
       // Show success bottom sheet
       setShowSuccessSheet(true);
-      
+
       // Reset form after successful submission
       setAttendanceType('');
       setSelectedEmployee('');
@@ -306,17 +306,17 @@ const HRAAttendance = ({navigation}) => {
       setAttendanceStatus('Absent');
       setBulkEmployees([]);
       setValidationErrors({});
-      
+
     } catch (error) {
       console.error('Error submitting attendance:', error);
       console.error('Error response:', error.response?.data);
       console.error('Error status:', error.response?.status);
-      
-      const errorMessage = error.response?.data?.Message || 
-                          error.response?.data?.message || 
-                          error.message || 
-                          'Failed to submit attendance. Please try again.';
-      
+
+      const errorMessage = error.response?.data?.Message ||
+        error.response?.data?.message ||
+        error.message ||
+        'Failed to submit attendance. Please try again.';
+
       alert(`Error: ${errorMessage}`);
     }
   };
@@ -384,17 +384,17 @@ const HRAAttendance = ({navigation}) => {
   return (
     <View style={styles.container}>
       <AppHeader
-        title="Attendance" 
+        title="Attendance"
         onLeftPress={() => navigation.goBack()}
         onRightPress={() => navigation.navigate('Notification')}
       />
-      
+
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         <View style={[
           styles.formContainer,
           attendanceType === 'Bulk' && isDateTypeOpen && { paddingBottom: 100 }
         ]}>
-          
+
           {/* Attendance Type */}
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Attendance Type</Text>
@@ -451,8 +451,8 @@ const HRAAttendance = ({navigation}) => {
           {attendanceType === 'Bulk' && (
             <View style={styles.inputContainer}>
               <Text style={styles.label}>Select Date</Text>
-              <TouchableOpacity 
-                style={[styles.dateInput, validationErrors.bulkDate && styles.errorBorder]} 
+              <TouchableOpacity
+                style={[styles.dateInput, validationErrors.bulkDate && styles.errorBorder]}
                 onPress={() => {
                   setOpenBulkDate(true);
                   // Clear validation error when user opens date picker
@@ -539,8 +539,8 @@ const HRAAttendance = ({navigation}) => {
           {attendanceType === 'Single' && (
             <View style={styles.inputContainer}>
               <Text style={styles.label}>Date</Text>
-              <TouchableOpacity 
-                style={[styles.dateInput, validationErrors.date && styles.errorBorder]} 
+              <TouchableOpacity
+                style={[styles.dateInput, validationErrors.date && styles.errorBorder]}
                 onPress={() => {
                   setOpenDate(true);
                   // Clear validation error when user opens date picker
@@ -562,6 +562,7 @@ const HRAAttendance = ({navigation}) => {
             <Text style={styles.label}>Day Type</Text>
             <Dropdown
               placeholder="- Select Day Type -"
+              renderInModal
               value={dateType}
               options={dateTypeOptions}
               onSelect={(item) => {
@@ -588,7 +589,7 @@ const HRAAttendance = ({navigation}) => {
             <View style={styles.radioContainer}>
               <Text style={styles.label}>Attendance Status</Text>
               <View style={styles.radioGroup}>
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={styles.radioOption}
                   onPress={() => setAttendanceStatus('Absent')}
                 >
@@ -598,7 +599,7 @@ const HRAAttendance = ({navigation}) => {
                   <Text style={styles.radioLabel}>Absent</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={styles.radioOption}
                   onPress={() => setAttendanceStatus('Present')}
                 >
@@ -619,7 +620,7 @@ const HRAAttendance = ({navigation}) => {
         <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
           <Text style={styles.submitButtonText}>Submit</Text>
         </TouchableOpacity>
-        
+
         <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
           <Text style={styles.cancelButtonText}>Cancel</Text>
         </TouchableOpacity>
@@ -637,6 +638,7 @@ const HRAAttendance = ({navigation}) => {
           }
         }}
         title="Select Date"
+        maxDate={new Date()}
       />
 
       <DatePickerBottomSheet
@@ -652,6 +654,7 @@ const HRAAttendance = ({navigation}) => {
           }
         }}
         title="Select Date for Bulk Attendance"
+        maxDate={new Date()}
       />
 
       <SuccessBottomSheet
@@ -703,7 +706,7 @@ const styles = StyleSheet.create({
     marginTop: hp(1.2),
   },
   dateText: {
-    fontSize: rf(3.5), 
+    fontSize: rf(3.5),
     fontFamily: TYPOGRAPHY.fontFamilyRegular,
   },
   placeholderText: {
