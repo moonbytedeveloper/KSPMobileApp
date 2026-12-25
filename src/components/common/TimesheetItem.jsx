@@ -428,9 +428,11 @@ const TimesheetItem = ({ item, isActive, onToggle, onSave, onDelete, onDayHoursF
                               
                               setPerDayHours((prev) => {
                                 const next = { ...prev, [key]: v };
-                                // Don't auto-trigger bottom sheet - only open on arrow/check button press (onSubmitEditing)
                                 return next;
                               });
+                              if (onDayHoursFilled && !error && /^\d{2}:\d{2}$/.test(v)) {
+                                onDayHoursFilled(item.id, key, v);
+                              }
                             }}
                             editable={isEditing && isEditAllowed}
                             keyboardType="default"

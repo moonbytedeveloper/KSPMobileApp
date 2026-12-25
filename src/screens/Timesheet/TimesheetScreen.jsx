@@ -1,5 +1,5 @@
 import React, { useContext, useState, useMemo, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, Alert, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, Alert, RefreshControl, Modal, ScrollView } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { wp, hp, rf, safeAreaTop } from '../../utils/responsive';
 import { TabContext } from '../../navigation/BottomTabs/TabContext';
@@ -12,7 +12,7 @@ import Dropdown from '../../components/common/Dropdown';
 import DatePickerBottomSheet from '../../components/common/CustomDatePicker';
 import { BottomSheetModal, BottomSheetView, BottomSheetBackdrop, BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { COLORS, RADIUS, TYPOGRAPHY, SPACING } from '../styles/styles';
-import { ScrollView } from 'react-native-gesture-handler';
+// import { ScrollView } from 'react-native-gesture-handler';
 import { getManageTimesheet, fetchUserProjects, fetchUserProjectTasks, addTimesheetLine, deleteTimesheetLine, submitTimesheetLine, transferTimesheetTasks, checkAddTimesheetEligibility } from '../../api/authServices';
 import { useUser } from '../../contexts/UserContext';
 import Loader from '../../components/common/Loader';
@@ -56,7 +56,7 @@ const normalizeToHhMm = (value) => {
 };
 
 // Date helpers: UI shows dd-MMM-yyyy, API payloads remain yyyy-mm-dd
-const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const parseDateFlexible = (val) => {
   if (!val) return null;
@@ -111,6 +111,8 @@ const TimesheetScreen = ({ navigation }) => {
   const { userData } = useUser();
   const [activeId, setActiveId] = useState(null);
   const [data, setData] = useState([]);
+  const dataRef = useRef(data);
+  dataRef.current = data;
   const [name, setName] = useState('');
   const [fromDate, setFromDate] = useState('From Date');
   const [toDate, setToDate] = useState('To Date');
@@ -148,7 +150,7 @@ const TimesheetScreen = ({ navigation }) => {
     // Group lines by project and task
     const groupedData = {};
     apiData.Lines.forEach(line => {
-      console.log(line,'line')
+      console.log(line, 'line')
       const key = `${line.Project_UUID}-${line.Task_UUID}`;
       if (!groupedData[key]) {
         groupedData[key] = {
@@ -221,13 +223,13 @@ const TimesheetScreen = ({ navigation }) => {
 
       console.log('🔧 [TimesheetScreen] Making API call to getManageTimesheet');
       // Convert display format (dd-MMM-yyyy) to API format (yyyy-mm-dd) if dates are provided
-      const apiFromDate = fromDateParam && fromDateParam !== 'From Date' 
+      const apiFromDate = fromDateParam && fromDateParam !== 'From Date'
         ? formatDateApi(parseDateFlexible(fromDateParam) || fromDateParam)
         : fromDateParam;
       const apiToDate = toDateParam && toDateParam !== 'To Date'
         ? formatDateApi(parseDateFlexible(toDateParam) || toDateParam)
         : toDateParam;
-      
+
       const response = await getManageTimesheet({
         frmD: apiFromDate,
         toD: apiToDate
@@ -384,13 +386,8 @@ const TimesheetScreen = ({ navigation }) => {
   }, [fromDate, toDate]);
 
   const totalHours = useMemo(() => {
-    // Use API data if available, otherwise calculate from local data
-    if (timesheetData && timesheetData.Total_Hours) {
-      return timesheetData.Total_Hours;
-    }
-
     if (!data || data.length === 0) {
-      return '00:00';
+      return timesheetData?.Total_Hours || '00:00';
     }
 
     const minutes = data.reduce((acc, item) => {
@@ -446,6 +443,15 @@ const TimesheetScreen = ({ navigation }) => {
         return;
       }
 
+      const targetItem = data.find((t) => t.id === pendingDeleteId);
+      if (String(pendingDeleteId).startsWith('ts-') && (!targetItem?.lines || targetItem.lines.length === 0)) {
+        setData((prev) => prev.filter((t) => t.id !== pendingDeleteId));
+        setActiveId((prev) => (prev === pendingDeleteId ? null : prev));
+        setConfirmVisible(false);
+        setPendingDeleteId(null);
+        return;
+      }
+
       console.log('🔧 [TimesheetScreen] Calling delete API');
       await deleteTimesheetLine({ headerUuid, projectUuid, taskUuid });
 
@@ -469,7 +475,7 @@ const TimesheetScreen = ({ navigation }) => {
       }, 100);
 
     } catch (e) {
-      console.error('🔧 [TimesheetScreen] Delete error:', e);
+      console.warn('🔧 [TimesheetScreen] Delete error:', e?.response?.data || e?.message || e);
       const msg = e?.response?.data?.Message || e?.message || 'Failed to delete timesheet entry.';
       Alert.alert('Error', String(msg));
       setConfirmVisible(false);
@@ -691,7 +697,7 @@ const TimesheetScreen = ({ navigation }) => {
     return (
       <View style={styles.container}>
         <AppHeader
-          title="Timesheet"
+          title="Timesheetas"
           onLeftPress={() => {
             if (navigation.canGoBack()) {
               navigation.goBack();
@@ -817,8 +823,10 @@ const TimesheetScreen = ({ navigation }) => {
                 </TouchableOpacity>
                 <TouchableOpacity
                   activeOpacity={0.85}
-                  style={[styles.submitInlineButton, !isSubmitAllowed && styles.buttonDisabled]}
+                  disabled={isLoading}
+                  style={[styles.submitInlineButton, (!isSubmitAllowed || isLoading) && styles.buttonDisabled]}
                   onPress={async () => {
+                    if (isLoading) return;
                     if (!isSubmitAllowed) {
                       if (status === 'Submitted' || status === 'Approved') {
                         Alert.alert('Not Allowed', 'Cannot submit timesheet when it is already submitted.');
@@ -839,7 +847,9 @@ const TimesheetScreen = ({ navigation }) => {
                         return;
                       }
                       setIsLoading(true);
+                      console.log('Calling submitTimesheetLine:', { headerUuid });
                       const resp = await submitTimesheetLine({ headerUuid });
+                      console.log('submitTimesheetLine response:', resp);
                       const ok = resp?.Success === true || resp?.success === true;
                       if (!ok) {
                         const msg = resp?.Message || resp?.message || 'Failed to submit timesheet.';
@@ -869,10 +879,9 @@ const TimesheetScreen = ({ navigation }) => {
                       setIsLoading(false);
                     }
                   }}
-                  disabled={!isSubmitAllowed}
                 >
-                  <Text style={[styles.submitInlineText, !isSubmitAllowed && styles.buttonDisabledText]}>
-                    Submit
+                  <Text style={[styles.submitInlineText, (!isSubmitAllowed || isLoading) && styles.buttonDisabledText]}>
+                    {isLoading ? 'Submitting' : 'Submit'}
                   </Text>
                 </TouchableOpacity>
               </>
@@ -921,6 +930,28 @@ const TimesheetScreen = ({ navigation }) => {
             leaveData={timesheetData?.LeaveData || []}
             timesheetStatus={status}
             onDayHoursFilled={(itemId, dateKey, timeText) => {
+              // Update lines & totalHours in data so Submit and Total reflect entered hours
+              setData(prev => prev.map(it => {
+                if (it.id !== itemId) return it;
+                const existingLines = Array.isArray(it.lines) ? [...it.lines] : [];
+                const idx = existingLines.findIndex(line => {
+                  const lineDate = line.Date_of_Task || line.Date;
+                  if (!lineDate) return false;
+                  const dateStr = lineDate.includes('T') ? lineDate.split('T')[0] : lineDate;
+                  return dateStr === dateKey;
+                });
+                if (idx >= 0) {
+                  existingLines[idx] = { ...existingLines[idx], Total_Hours: timeText };
+                } else {
+                  existingLines.push({ Date_of_Task: dateKey, Total_Hours: timeText });
+                }
+                const totalMins = existingLines.reduce((acc, l) => {
+                  const { hh, mm } = parseHhMm(l.Total_Hours || l.Hours || '00:00');
+                  return acc + hh * 60 + mm;
+                }, 0);
+                return { ...it, lines: existingLines, totalHours: formatHhMm(totalMins) };
+              }));
+
               // Find the existing remark for this date
               const item = data.find(item => item.id === itemId);
               const existingRemark = item?.lines?.find(line => {
@@ -930,7 +961,7 @@ const TimesheetScreen = ({ navigation }) => {
                 return dateStr === dateKey;
               })?.Remark || '';
 
-              setDescContext({ itemId, dateKey, timeText });
+              setDescContext({ itemId, dateKey, timeText, projectUuid: item?.projectUuid, taskUuid: item?.taskUuid });
               setDescText(existingRemark);
               setDescVisible(true);
             }}
@@ -1037,121 +1068,126 @@ const TimesheetScreen = ({ navigation }) => {
         </View>
       </CommonBottomSheet>
 
-      {/* Description Bottom Sheet */}
-      <CommonBottomSheet
+      {/* Description Modal */}
+      <Modal
         visible={descVisible}
-        onDismiss={() => {
-          // prevent dismissal if empty
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
           if (descText && descText.trim().length > 0) {
             setDescVisible(false);
             setDescContext(null);
             setDescText('');
           }
         }}
-        snapPoints={[hp(40), hp(40)]}
-        enablePanDownToClose={false}
-        enableContentPanningGesture={false}
-        backdropOpacity={0.6}
-        backdropPressBehavior="none"
-        keyboardBehavior="extend"
-        keyboardBlurBehavior="restore"
-        contentContainerStyle={{ paddingTop: hp(1) }}
       >
-        <View style={styles.bsHeaderRow}>
-          <Text style={styles.bsTitle}>Add Description</Text>
-        </View>
-        <BottomSheetScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: hp(4) }}>
-          {!!descContext && (
-            <View style={{ marginBottom: hp(1) }}>
-              <Text style={{ color: '#6b7280', fontSize: rf(3.2) }}>
-                {`For ${formatUiDate(descContext.dateKey)} • ${descContext.timeText}`}
-              </Text>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: wp(5) }}>
+          <View style={{ backgroundColor: '#fff', borderRadius: 16, width: '100%', maxHeight: hp(70), padding: wp(4) }}>
+            <View style={styles.bsHeaderRow}>
+              <Text style={styles.bsTitle}>Add Description</Text>
             </View>
-          )}
-          <View style={styles.inputDescWrapper}>
-            <BottomSheetTextInput
-              style={styles.inputDesc}
-              placeholder="Write description..."
-              placeholderTextColor="#9ca3af"
-              value={descText}
-              onChangeText={setDescText}
-              multiline
-              numberOfLines={6}
-              scrollEnabled
-              textAlignVertical="top"
-            />
-          </View>
-          <View style={{ alignItems: 'flex-end', marginTop: hp(1.2), marginBottom: hp(2.5) }}>
-            <TouchableOpacity
-              activeOpacity={0.85}
-              style={styles.bsSaveBtn}
-              onPress={async () => {
-                try {
-                  // Persist description with the time entry (in-memory augmentation)
-                  if (descContext) {
-                    const { itemId, dateKey, timeText } = descContext;
-                    setData((prev) =>
-                      prev.map((it) =>
-                        it.id === itemId
-                          ? { ...it, descriptions: { ...(it.descriptions || {}), [dateKey]: { time: timeText, description: descText } } }
-                          : it
-                      )
-                    );
-
-                    // Prepare API params
-                    const currentItem = data.find((it) => it.id === itemId);
-                    const firstLine = currentItem?.lines?.[0];
-                    const projectuuid = currentItem?.projectUuid || firstLine?.Project_UUID || firstLine?.ProjectUuid || firstLine?.ProjectUUID || firstLine?.Project;
-                    const taskuuid = currentItem?.taskUuid || firstLine?.Task_UUID || firstLine?.TaskUuid || firstLine?.TaskUUID || firstLine?.Task;
-
-                    // Resolve header UUID from top-level timesheet data (backend provides HeaderUUID)
-                    const headeruuid = timesheetData?.HeaderUUID || timesheetData?.UUID || timesheetData?.Header_UUID || timesheetData?.TimesheetHeader_UUID || timesheetData?.HeaderUuid || timesheetData?.Timesheet_Header_UUID || '';
-
-                    const specificDate = formatUiDate(parseDateFlexible(dateKey)); // already yyyy-mm-dd
-                    const normalized = normalizeToHhMm(timeText);
-                    if (!normalized) {
-                      Alert.alert('Invalid time', 'Please enter time in 24-hour HH:MM format.');
-                      return;
-                    }
-                    const timeSlots = normalized; // strict HH:MM
-                    const description = descText || '';
-
-                    if (!projectuuid || !taskuuid) {
-                      Alert.alert('Missing data', 'Project or Task information is missing for this entry.');
-                    } else if (!headeruuid) {
-                      Alert.alert('Missing data', 'Timesheet header is missing. Please reload the screen.');
-                    } else {
-                      try { console.log('🕒 [Timesheet] Posting line', { projectuuid, taskuuid, headeruuid, timeSlots, description, specificDate }); } catch (_) { }
-                      const resp = await addTimesheetLine({ projectuuid, taskuuid, headeruuid, timeSlots, description, specificDate });
-                      const ok = resp?.Success === true || resp?.success === true;
-                      if (!ok) {
-                        const msg = resp?.Message || resp?.message || 'Failed to save timesheet entry.';
-                        Alert.alert('Error', String(msg));
-                      } else {
-                        // Close the description sheet immediately after successful save
-                        setDescVisible(false);
-                        setDescContext(null);
-                        setDescText('');
-                        // Refetch to show fresh data
-                        setIsLoading(true);
-                        await fetchTimesheetData(fromDate !== 'From Date' ? fromDate : undefined, toDate !== 'To Date' ? toDate : undefined);
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: hp(2) }}>
+              {!!descContext && (
+                <View style={{ marginBottom: hp(1) }}>
+                  <Text style={{ color: '#6b7280', fontSize: rf(3.2) }}>
+                    {`For ${formatUiDate(descContext.dateKey)} • ${descContext.timeText}`}
+                  </Text>
+                </View>
+              )}
+              <View style={styles.inputDescWrapper}>
+                <TextInput
+                  style={styles.inputDesc}
+                  placeholder="Write description..."
+                  placeholderTextColor="#9ca3af"
+                  value={descText}
+                  onChangeText={setDescText}
+                  multiline
+                  numberOfLines={6}
+                  scrollEnabled
+                  textAlignVertical="top"
+                />
+              </View>
+              <View style={{ alignItems: 'flex-end', marginTop: hp(1.2), marginBottom: hp(2.5) }}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  style={styles.bsSaveBtn}
+                  onPress={async () => {
+                    try {
+                      if (!descText || !descText.trim()) {
+                        Alert.alert('Required', 'Please enter a description for this day.');
+                        return;
                       }
+                      // Persist description with the time entry (in-memory augmentation)
+                      if (descContext) {
+                        const { itemId, dateKey, timeText, projectUuid: ctxProjectUuid, taskUuid: ctxTaskUuid } = descContext;
+                        setData((prev) =>
+                          prev.map((it) =>
+                            it.id === itemId
+                              ? { ...it, descriptions: { ...(it.descriptions || {}), [dateKey]: { time: timeText, description: descText } } }
+                              : it
+                          )
+                        );
+
+                        // Prepare API params
+                        const currentItem = (dataRef.current || data).find((it) => it.id === itemId || `${it.projectUuid}-${it.taskUuid}` === itemId);
+                        const firstLine = currentItem?.lines?.[0];
+                        const idParts = typeof itemId === 'string' ? itemId.split('-') : [];
+                        const parsedProjFromId = idParts.length === 10 ? idParts.slice(0, 5).join('-') : undefined;
+                        const parsedTaskFromId = idParts.length === 10 ? idParts.slice(5, 10).join('-') : undefined;
+                        const projectuuid = ctxProjectUuid || currentItem?.projectUuid || currentItem?.ProjectUUID || currentItem?.Project_UUID || firstLine?.Project_UUID || firstLine?.ProjectUuid || firstLine?.ProjectUUID || firstLine?.Project || parsedProjFromId || selectedProject?.UUID || selectedProject?.Uuid;
+                        const taskuuid = ctxTaskUuid || currentItem?.taskUuid || currentItem?.TaskUUID || currentItem?.Task_UUID || firstLine?.Task_UUID || firstLine?.TaskUuid || firstLine?.TaskUUID || firstLine?.Task || parsedTaskFromId || selectedTask?.UUID || selectedTask?.Uuid;
+
+                        // Resolve header UUID from top-level timesheet data (backend provides HeaderUUID)
+                        const headeruuid = timesheetData?.HeaderUUID || timesheetData?.UUID || timesheetData?.Header_UUID || timesheetData?.TimesheetHeader_UUID || timesheetData?.HeaderUuid || timesheetData?.Timesheet_Header_UUID || '';
+
+                        const specificDate = formatUiDate(parseDateFlexible(dateKey)); // already yyyy-mm-dd
+                        const normalized = normalizeToHhMm(timeText);
+                        if (!normalized) {
+                          Alert.alert('Invalid time', 'Please enter time in 24-hour HH:MM format.');
+                          return;
+                        }
+                        const timeSlots = normalized; // strict HH:MM
+                        const description = descText || '';
+
+                        if (!projectuuid || !taskuuid) {
+                          console.log('Missing project/task debug:', { itemId, currentItem, firstLine, projectuuid, taskuuid });
+                          Alert.alert('Missing data', 'Project or Task information is missing for this entry.');
+                        } else if (!headeruuid) {
+                          Alert.alert('Missing data', 'Timesheet header is missing. Please reload the screen.');
+                        } else {
+                          try { console.log('🕒 [Timesheet] Posting line', { projectuuid, taskuuid, headeruuid, timeSlots, description, specificDate }); } catch (_) { }
+                          const resp = await addTimesheetLine({ projectuuid, taskuuid, headeruuid, timeSlots, description, specificDate });
+                          const ok = resp?.Success === true || resp?.success === true;
+                          if (!ok) {
+                            const msg = resp?.Message || resp?.message || 'Failed to save timesheet entry.';
+                            Alert.alert('Error', String(msg));
+                          } else {
+                            // Close the description sheet immediately after successful save
+                            setDescVisible(false);
+                            setDescContext(null);
+                            setDescText('');
+                            // Refetch to show fresh data
+                            setIsLoading(true);
+                            await fetchTimesheetData(fromDate !== 'From Date' ? fromDate : undefined, toDate !== 'To Date' ? toDate : undefined);
+                          }
+                        }
+                      }
+                    } catch (e) {
+                      const msg = e?.response?.data?.Message || e?.message || 'Failed to save timesheet entry.';
+                      Alert.alert('Error', String(msg));
+                    } finally {
+                      // No-op: success branch already closed the sheet; keep here for error paths
                     }
-                  }
-                } catch (e) {
-                  const msg = e?.response?.data?.Message || e?.message || 'Failed to save timesheet entry.';
-                  Alert.alert('Error', String(msg));
-                } finally {
-                  // No-op: success branch already closed the sheet; keep here for error paths
-                }
-              }}
-              disabled={!(descText && descText.trim().length > 0)}
-            >
-              <Text style={[styles.bsSaveText, { opacity: descText && descText.trim().length > 0 ? 1 : 0.5 }]}>Save</Text>
-            </TouchableOpacity>
+                  }}
+                  disabled={!(descText && descText.trim().length > 0)}
+                >
+                  <Text style={[styles.bsSaveText, { opacity: descText && descText.trim().length > 0 ? 1 : 0.5 }]}>Save</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
           </View>
-        </BottomSheetScrollView>
-      </CommonBottomSheet>
+        </View>
+      </Modal>
 
       <DatePickerBottomSheet
         isVisible={openFrom}

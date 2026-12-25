@@ -86,7 +86,9 @@ const ViewAttendanceScreen = ({ navigation }) => {
         ]);
         if (!userUuid || !cmpUuid || !envUuid) return;
         const resp = await getHRAApproveLeaves({approverDesignationUuid: await getReportingDesignation(), cmpUuid, envUuid }); 
+        console.log("uth ja jayyyyyy", JSON.stringify(await getReportingDesignation(), null, 2))
         const raw = resp;
+
         console.log(resp,'raw');
         let list = [];
         if (Array.isArray(raw)) list = raw;

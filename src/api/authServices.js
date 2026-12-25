@@ -1315,7 +1315,7 @@ export async function getEmployeeProjectsWithProgress({ cmpUuid, envUuid, userUu
     if (!cmpUuid) throw new Error('cmpUuid is required');
     if (!envUuid) throw new Error('envUuid is required');
     if (!userUuid) throw new Error('userUuid is required');
-    const params = { cmpUuid, envUuid, userUuid, start, length, searchValue };
+    const params = { cmpUuid, envUuid, userUuid, start, length, searchValue, projectUuid: projectUuid || '', taskUuid: taskUuid || '' };
     const resp = await api.get(PATHS.employeeProjectsProgress, { params });
     console.log('Employee projects with progress response:', resp);
     return resp.data;
@@ -3986,7 +3986,7 @@ export async function getEmployeeDashboard({ cmpUuid, envUuid, userUuid } = {}) 
 }
 
 // Timesheet: Get Approved Timesheets with pagination/search/sort
-export async function getApprovedTimesheets({ cmpUuid, envUuid, userUuid, start = 0, length = 10, searchValue = '', sortColumn = 'FromDate' } = {}) {
+export async function getApprovedTimesheets({ cmpUuid, envUuid, userUuid, start = 0, length = 10, searchValue = '', sortColumn = 'FromDate', projectUuid = '', taskUuid = '' } = {}) {
     // Resolve missing IDs from storage
     if (!cmpUuid || !envUuid || !userUuid) {
         const [c, e, u] = await Promise.all([
@@ -4000,7 +4000,7 @@ export async function getApprovedTimesheets({ cmpUuid, envUuid, userUuid, start 
     if (!envUuid) throw new Error('envUuid is required');
     if (!userUuid) throw new Error('userUuid is required');
 
-    const params = { cmpUuid, envUuid, userUuid, start, length, searchValue, sortColumn };
+    const params = { cmpUuid, envUuid, userUuid, start, length, searchValue, sortColumn, projectUuid: projectUuid || '', taskUuid: taskUuid || '' };
     try {
         const fullUrl = `${api.defaults.baseURL}${PATHS.approvedTimesheets}`;
         console.log('🌐 [getApprovedTimesheets] Request URL:', fullUrl);
@@ -4015,7 +4015,7 @@ export async function getApprovedTimesheets({ cmpUuid, envUuid, userUuid, start 
 }
 
 // Timesheet: Get Submitted & Pending Timesheets with pagination
-export async function getSubmittedAndPendingTimesheets({ cmpUuid, envUuid, userUuid, start = 0, length = 10 } = {}) {
+export async function getSubmittedAndPendingTimesheets({ cmpUuid, envUuid, userUuid, start = 0, length = 10, searchValue = '', projectUuid = '', taskUuid = '' } = {}) {
     // Resolve missing IDs from storage
     if (!cmpUuid || !envUuid || !userUuid) {
         const [c, e, u] = await Promise.all([
@@ -4029,7 +4029,7 @@ export async function getSubmittedAndPendingTimesheets({ cmpUuid, envUuid, userU
     if (!envUuid) throw new Error('envUuid is required');
     if (!userUuid) throw new Error('userUuid is required');
 
-    const params = { cmpUuid, envUuid, userUuid, start, length };
+    const params = { cmpUuid, envUuid, userUuid, start, length, searchValue, projectUuid: projectUuid || '', taskUuid: taskUuid || '' };
     try {
         const fullUrl = `${api.defaults.baseURL}${PATHS.submittedAndPendingTimesheets}`;
         console.log('🌐 [getSubmittedAndPendingTimesheets] Request URL:', fullUrl);
@@ -4810,7 +4810,7 @@ export async function getTimesheetsForApproval({ cmpUuid, envUuid, userUuid, sta
         if (!envUuid) throw new Error('envUuid is required');
         if (!userUuid) throw new Error('userUuid is required');
 
-        const params = { cmpUuid, envUuid, userUuid, start, length };
+        const params = { cmpUuid, envUuid, userUuid, start, length, searchValue, projectUuid: projectUuid || '', taskUuid: taskUuid || '' };
         try {
             const fullUrl = `${api.defaults.baseURL}${PATHS.timesheetsForApproval}`;
             console.log('🌐 [getTimesheetsForApproval] Request URL:', fullUrl);
