@@ -59,56 +59,56 @@ const ApplyLeaveScreen = ({ navigation }) => {
     return `${dd}-${mmm}-${yyyy}`;
   };
   // Robust formatter: accepts Date | ISO | yyyy-mm-dd | dd-mm-yy | dd-mm-yyyy | dd-MMM-yyyy
-const formatAnyToDdMmmYyyy = (value) => {
-  if (!value) return '';
-  // If Date instance
-  if (value instanceof Date) return formatUiDate(value);
-  const s = String(value).trim();
-  if (!s) return '';
-  // dd-MMM-yyyy (already desired) -> normalize via parse
-  const m1 = s.match(/^(\d{2})-([A-Za-z]{3})-(\d{4})$/);
-  if (m1) {
-    const map = { jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11 };
-    const dd = Number(m1[1]);
-    const mon = map[m1[2].toLowerCase()];
-    const yyyy = Number(m1[3]);
-    const dt = new Date(yyyy, mon, dd);
-    return formatUiDate(dt);
-  }
-  // yyyy-mm-dd
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-    const [y, m, d] = s.split('-').map((n) => Number(n));
-    return formatUiDate(new Date(y, m - 1, d));
-  }
-  // dd-mm-yy
-  if (/^\d{2}-\d{2}-\d{2}$/.test(s)) {
-    const [d, m, yy] = s.split('-').map((n) => Number(n));
-    const y = 2000 + yy;
-    return formatUiDate(new Date(y, m - 1, d));
-  }
-  // dd-mm-yyyy
-  if (/^\d{2}-\d{2}-\d{4}$/.test(s)) {
-    const [d, m, y] = s.split('-').map((n) => Number(n));
-    return formatUiDate(new Date(y, m - 1, d));
-  }
-  // Fallback: ISO or parseable by Date
-  const dflt = new Date(s);
-  return isNaN(dflt.getTime()) ? '' : formatUiDate(dflt);
-};
+  const formatAnyToDdMmmYyyy = (value) => {
+    if (!value) return '';
+    // If Date instance
+    if (value instanceof Date) return formatUiDate(value);
+    const s = String(value).trim();
+    if (!s) return '';
+    // dd-MMM-yyyy (already desired) -> normalize via parse
+    const m1 = s.match(/^(\d{2})-([A-Za-z]{3})-(\d{4})$/);
+    if (m1) {
+      const map = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+      const dd = Number(m1[1]);
+      const mon = map[m1[2].toLowerCase()];
+      const yyyy = Number(m1[3]);
+      const dt = new Date(yyyy, mon, dd);
+      return formatUiDate(dt);
+    }
+    // yyyy-mm-dd
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      const [y, m, d] = s.split('-').map((n) => Number(n));
+      return formatUiDate(new Date(y, m - 1, d));
+    }
+    // dd-mm-yy
+    if (/^\d{2}-\d{2}-\d{2}$/.test(s)) {
+      const [d, m, yy] = s.split('-').map((n) => Number(n));
+      const y = 2000 + yy;
+      return formatUiDate(new Date(y, m - 1, d));
+    }
+    // dd-mm-yyyy
+    if (/^\d{2}-\d{2}-\d{4}$/.test(s)) {
+      const [d, m, y] = s.split('-').map((n) => Number(n));
+      return formatUiDate(new Date(y, m - 1, d));
+    }
+    // Fallback: ISO or parseable by Date
+    const dflt = new Date(s);
+    return isNaN(dflt.getTime()) ? '' : formatUiDate(dflt);
+  };
 
-// Parse dd-MMM-yyyy into components { y, m, d }
-const parseDdMmmYyyy = (value) => {
-  const s = String(value || '').trim();
-  const m = s.match(/^(\d{2})-([A-Za-z]{3})-(\d{4})$/);
-  if (!m) return null;
-  const dd = Number(m[1]);
-  const mon = m[2].toLowerCase();
-  const yyyy = Number(m[3]);
-  const months = { jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11 };
-  if (!(mon in months)) return null;
-  const mm = months[mon] + 1; // 1-based month for formatting
-  return { y: yyyy, m: mm, d: dd };
-};
+  // Parse dd-MMM-yyyy into components { y, m, d }
+  const parseDdMmmYyyy = (value) => {
+    const s = String(value || '').trim();
+    const m = s.match(/^(\d{2})-([A-Za-z]{3})-(\d{4})$/);
+    if (!m) return null;
+    const dd = Number(m[1]);
+    const mon = m[2].toLowerCase();
+    const yyyy = Number(m[3]);
+    const months = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+    if (!(mon in months)) return null;
+    const mm = months[mon] + 1; // 1-based month for formatting
+    return { y: yyyy, m: mm, d: dd };
+  };
 
 
   // Display formatter: dd-mm-yyyy (accepts common inputs)
@@ -207,21 +207,21 @@ const parseDdMmmYyyy = (value) => {
             : Array.isArray(container)
               ? container
               : [];
-const mapped = list.map((it, idx) => ({
-  id: it.UUID || String(idx),
-  appliedBy: it.AppliedBy || '-',
-  applyDate: it.AppliedDate || '-',
-  status: it.Status || '-',
-  leaveType: it.LeaveType || '-',
-  parameter: it.LeaveParameter || '-',
-from: formatAnyToDdMmmYyyy(it.LeaveStartDate) || '-',
-to: formatAnyToDdMmmYyyy(it.LeaveEndDate) || '-',
+        const mapped = list.map((it, idx) => ({
+          id: it.UUID || String(idx),
+          appliedBy: it.AppliedBy || '-',
+          applyDate: it.AppliedDate || '-',
+          status: it.Status || '-',
+          leaveType: it.LeaveType || '-',
+          parameter: it.LeaveParameter || '-',
+          from: formatAnyToDdMmmYyyy(it.LeaveStartDate) || '-',
+          to: formatAnyToDdMmmYyyy(it.LeaveEndDate) || '-',
 
-  reason: it.Reason || '-',
-  contactNo: it.ContactNo ? String(it.ContactNo) : '-',
-  actionTakenBy: it.ActionTakenBy || '-',
-  remark: it.Remark || '-',
-}));
+          reason: it.Reason || '-',
+          contactNo: it.ContactNo ? String(it.ContactNo) : '-',
+          actionTakenBy: it.ActionTakenBy || '-',
+          remark: it.Remark || '-',
+        }));
 
         if (isMounted) {
           setLeaves(mapped);
@@ -473,12 +473,14 @@ to: formatAnyToDdMmmYyyy(it.LeaveEndDate) || '-',
                 uuid: vals.leaveTypeUuid,
                 fullValues: vals
               });
-              
+
               // Convert dates to YYYY-MM-DD format for API
               const formatDateForApi = (dateStr) => {
                 const parts = dateStr.split('-');
-                const months = { 'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5, 
-                               'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11 };
+                const months = {
+                  'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
+                  'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
+                };
                 const day = parseInt(parts[0], 10);
                 const month = months[parts[1]];
                 const year = parseInt(parts[2], 10);
@@ -501,57 +503,57 @@ to: formatAnyToDdMmmYyyy(it.LeaveEndDate) || '-',
                 const resp = await applyLeave(payload);
                 console.log('ApplyLeave response:', resp);
 
-  // On success: add the server-confirmed leave to the list (no optimistic insertion before)
-  if (resp?.data) {
-    const s = resp.data;
-    const serverLeave = {
-      id: s.UUID || String(Date.now()),
-      appliedBy: s.AppliedBy || 'You',
-      applyDate: s.AppliedDate || formatUiDate(new Date()),
-      status: s.Status || 'Pending',
-      leaveType: s.LeaveType || vals.leaveType,
-      parameter: s.LeaveParameter || vals.parameter,
-      from: formatAnyToDdMmmYyyy(s.LeaveStartDate) || from,
-      to: formatAnyToDdMmmYyyy(s.LeaveEndDate) || to,
-      reason: s.Reason || vals.reason.trim(),
-      contactNo: s.ContactNumber ? String(s.ContactNumber) : (vals.contact || '').replace(/\D/g, ''),
-      actionTakenBy: s.ActionTakenBy || '',
-      remark: s.Remark || '',
-    };
-    setLeaves((prev) => [serverLeave, ...prev]);
-  }
-} catch (e) {
-  console.log('ApplyLeave API error:', e?.response?.data || e?.message || e);
+                // On success: add the server-confirmed leave to the list (no optimistic insertion before)
+                if (resp?.data) {
+                  const s = resp.data;
+                  const serverLeave = {
+                    id: s.UUID || String(Date.now()),
+                    appliedBy: s.AppliedBy || 'You',
+                    applyDate: s.AppliedDate || formatUiDate(new Date()),
+                    status: s.Status || 'Pending',
+                    leaveType: s.LeaveType || vals.leaveType,
+                    parameter: s.LeaveParameter || vals.parameter,
+                    from: formatAnyToDdMmmYyyy(s.LeaveStartDate) || from,
+                    to: formatAnyToDdMmmYyyy(s.LeaveEndDate) || to,
+                    reason: s.Reason || vals.reason.trim(),
+                    contactNo: s.ContactNumber ? String(s.ContactNumber) : (vals.contact || '').replace(/\D/g, ''),
+                    actionTakenBy: s.ActionTakenBy || '',
+                    remark: s.Remark || '',
+                  };
+                  setLeaves((prev) => [serverLeave, ...prev]);
+                }
+              } catch (e) {
+                console.log('ApplyLeave API error:', e?.response?.data || e?.message || e);
 
-  // Show only the message provided by the API. Do not add static explanation text.
-  const data = e?.response?.data;
+                // Show only the message provided by the API. Do not add static explanation text.
+                const data = e?.response?.data;
 
-  const pickMessageField = (obj) => {
-    if (!obj) return undefined;
-    return obj.Message ?? obj.message ?? obj.error ?? obj.Error;
-  };
+                const pickMessageField = (obj) => {
+                  if (!obj) return undefined;
+                  return obj.Message ?? obj.message ?? obj.error ?? obj.Error;
+                };
 
-  let msg;
-  if (typeof data === 'string') {
-    msg = data;
-  } else if (data && typeof data === 'object') {
-    msg = pickMessageField(data) ?? pickMessageField(data.Data) ?? pickMessageField(data.Data?.Data);
-  }
+                let msg;
+                if (typeof data === 'string') {
+                  msg = data;
+                } else if (data && typeof data === 'object') {
+                  msg = pickMessageField(data) ?? pickMessageField(data.Data) ?? pickMessageField(data.Data?.Data);
+                }
 
-  // If we have a message, convert arrays/objects to strings; otherwise do not show any static message.
-  if (Array.isArray(msg)) {
-    msg = msg.join('\n');
-  } else if (msg && typeof msg === 'object') {
-    try { msg = JSON.stringify(msg); } catch (_) { msg = String(msg); }
-  }
+                // If we have a message, convert arrays/objects to strings; otherwise do not show any static message.
+                if (Array.isArray(msg)) {
+                  msg = msg.join('\n');
+                } else if (msg && typeof msg === 'object') {
+                  try { msg = JSON.stringify(msg); } catch (_) { msg = String(msg); }
+                }
 
-  if (msg) {
-    showError(String(msg));
-  } else {
-    // No server-provided message available — log for debugging and do not show a static message
-    console.log('ApplyLeave API returned no Message field:', data || e?.message || e);
-  }
-}
+                if (msg) {
+                  showError(String(msg));
+                } else {
+                  // No server-provided message available — log for debugging and do not show a static message
+                  console.log('ApplyLeave API returned no Message field:', data || e?.message || e);
+                }
+              }
 
             } finally {
               setFSubmitting(false);
@@ -966,7 +968,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     paddingHorizontal: wp(2),
     height: hp(5.3), // added
-    flex: 1, 
+    flex: 1,
   },
   searchInput: {
     flex: 1,

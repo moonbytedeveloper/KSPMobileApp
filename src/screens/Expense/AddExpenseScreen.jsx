@@ -45,7 +45,7 @@ const LabeledInput = ({ placeholder, rightIcon, value, onPress, onChangeText, ed
 );
 
 // Date helpers: display as dd-MMM-yyyy for UI, keep API as yyyy-mm-dd
-const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const parseDateFlexible = (val) => {
   if (!val) return null;
@@ -496,22 +496,22 @@ const AddExpenseScreen = ({ navigation, route }) => {
       setBillFilePath(lineItem.billUrl);
     }
   };
-  const scrollViewRef = useRef(null);  
-  const headerRef  = useRef(null);
+  const scrollViewRef = useRef(null);
+  const headerRef = useRef(null);
   const handleEdit = async (item) => {
-   
+
     try {
       setActiveCode(item?.soleExpenseCode || null);
       await applyLineToForm(item);
-        // 👇 Wait a short moment to ensure layout is ready
-        setTimeout(() => {
-          headerRef.current?.measureLayout(
-            scrollViewRef.current.getInnerViewNode(),
-            (x, y) => {
-              scrollViewRef.current.scrollTo({ y, animated: true }); // 👈 scrolls to header
-            }
-          );
-        }, 100);
+      // 👇 Wait a short moment to ensure layout is ready
+      setTimeout(() => {
+        headerRef.current?.measureLayout(
+          scrollViewRef.current.getInnerViewNode(),
+          (x, y) => {
+            scrollViewRef.current.scrollTo({ y, animated: true }); // 👈 scrolls to header
+          }
+        );
+      }, 100);
     } catch (_e) { }
   };
   const openDeleteSheet = (code) => {
@@ -1013,7 +1013,7 @@ const AddExpenseScreen = ({ navigation, route }) => {
       // Mark data as loaded
       setIsDataLoaded(true);
 
-    } catch (e) { 
+    } catch (e) {
       console.error('Error loading expense for edit:', e);
       setLoading(false);
     } finally {
@@ -1326,9 +1326,9 @@ const AddExpenseScreen = ({ navigation, route }) => {
       />
 
       <ScrollView ref={scrollViewRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        
-       
-          <HeaderLabel title="Expense Information" /> 
+
+
+        <HeaderLabel title="Expense Information" />
 
         <Dropdown
           placeholder="Project Name"
@@ -1444,11 +1444,11 @@ const AddExpenseScreen = ({ navigation, route }) => {
           loading={loadingCurrencies}
           disabled={!selectedCountry}
         />
-      <View ref={headerRef}>
-        <HeaderLabel title="Expense Parameter Section" />
-      </View>
+        <View ref={headerRef}>
+          <HeaderLabel title="Expense Parameter Section" />
+        </View>
 
-        <LabeledInput 
+        <LabeledInput
           placeholder="Quantity"
           value={form.quantity}
           onPress={() => { }}
@@ -1884,8 +1884,9 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     backgroundColor: COLORS.bg,
     borderRadius: wp(2.5),
-    paddingHorizontal: wp(4),
-    paddingVertical: wp(1),
+    paddingHorizontal: wp(3),
+    // paddingVertical: wp(3),
+    height: hp(5),
     marginTop: hp(1.2),
   },
   textInput: {
@@ -1919,7 +1920,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     padding: wp(2),
     borderRadius: wp(2),
-    
+
   },
   uploadHint: {
     marginTop: hp(0.6),
