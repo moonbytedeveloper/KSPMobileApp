@@ -190,12 +190,13 @@ const ManageMyWorklist = ({ navigation }) => {
     return arr.length ? arr : [];
   }, [activeTab, approvedData, submittedData, selectedProject]);
 
-  // Filter data by selected project/task (like ExpenseScreen)
+  // Filter data by selected project/task and searchTerm
   const filteredTimesheets = useMemo(() => {
     const data = activeTab === 'approved' ? approvedData : submittedData;
     const normalize = (v) => (typeof v === 'string' ? v.trim().toLowerCase() : '');
     const selProj = normalize(selectedProject?.name);
     const selTask = normalize(selectedTask);
+    const term = normalize(searchTerm);
 
     return data.filter((ts) => {
       // Aggregate candidate values
@@ -216,9 +217,24 @@ const ManageMyWorklist = ({ navigation }) => {
         return projectMatches && taskMatches;
       })();
 
-      return headerMatches || lineMatches;
+      if (!(headerMatches || lineMatches)) return false;
+
+      if (!term) return true;
+      const candidates = [
+        ts?.soleTimesheetCode,
+        ts?.employeeName,
+        ts?.projectDetails?.project,
+        ts?.projectDetails?.task,
+        ts?.status,
+        String(ts?.totalHours ?? ''),
+        ...(ts?.timesheetLines || []).flatMap((l) => [l?.ProjectName || l?.Project, l?.TaskName || l?.Task]),
+      ]
+        .filter(Boolean)
+        .map((s) => String(s).toLowerCase());
+
+      return candidates.some((c) => c.includes(term));
     });
-  }, [activeTab, approvedData, submittedData, selectedProject, selectedTask]);
+  }, [activeTab, approvedData, submittedData, selectedProject, selectedTask, searchTerm]);
 
   const handleSelectProject = (project) => {
     setSelectedProject(project);
