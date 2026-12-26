@@ -190,51 +190,27 @@ const ManageMyWorklist = ({ navigation }) => {
     return arr.length ? arr : [];
   }, [activeTab, approvedData, submittedData, selectedProject]);
 
-  // Filter data by selected project/task and searchTerm
+  // Backend filters by projectUuid and taskUuid, so return API data directly
   const filteredTimesheets = useMemo(() => {
-    const data = activeTab === 'approved' ? approvedData : submittedData;
-    const normalize = (v) => (typeof v === 'string' ? v.trim().toLowerCase() : '');
-    const selProj = normalize(selectedProject?.name);
-    const selTask = normalize(selectedTask);
-    const term = normalize(searchTerm);
+    return activeTab === 'approved' ? approvedData : submittedData;
+  }, [activeTab, approvedData, submittedData]);
 
-    return data.filter((ts) => {
-      // Aggregate candidate values
-      const pdProj = normalize(ts?.projectDetails?.project);
-      const pdTask = normalize(ts?.projectDetails?.task);
-
-      const lineMatches = (ts?.timesheetLines || []).some((l) => {
-        const lp = normalize(l?.ProjectName || l?.Project);
-        const lt = normalize(l?.TaskName || l?.Task);
-        const projectMatches = selProj ? lp === selProj : true;
-        const taskMatches = selTask ? lt === selTask : true;
-        return projectMatches && taskMatches;
-      });
-
-      const headerMatches = (() => {
-        const projectMatches = selProj ? pdProj === selProj : true;
-        const taskMatches = selTask ? pdTask === selTask : true;
-        return projectMatches && taskMatches;
-      })();
-
-      if (!(headerMatches || lineMatches)) return false;
-
-      if (!term) return true;
-      const candidates = [
-        ts?.soleTimesheetCode,
-        ts?.employeeName,
-        ts?.projectDetails?.project,
-        ts?.projectDetails?.task,
-        ts?.status,
-        String(ts?.totalHours ?? ''),
-        ...(ts?.timesheetLines || []).flatMap((l) => [l?.ProjectName || l?.Project, l?.TaskName || l?.Task]),
-      ]
-        .filter(Boolean)
-        .map((s) => String(s).toLowerCase());
-
-      return candidates.some((c) => c.includes(term));
-    });
-  }, [activeTab, approvedData, submittedData, selectedProject, selectedTask, searchTerm]);
+  const getTaskUuid = (taskName) => {
+    if (!taskName) return '';
+    const target = String(taskName).trim().toLowerCase();
+    const fromApi = userTasks.find(t => String(t.name).trim().toLowerCase() === target);
+    if (fromApi?.uuid) return fromApi.uuid;
+    const list = activeTab === 'approved' ? approvedData : submittedData;
+    for (const ts of list) {
+      for (const l of (ts?.timesheetLines || ts?.TimesheetLines || [])) {
+        const tn = String(l?.TaskName || l?.Task || '').trim().toLowerCase();
+        if (tn === target && (l?.TaskUUID || l?.TaskUuid)) {
+          return l.TaskUUID || l.TaskUuid;
+        }
+      }
+    }
+    return '';
+  };
 
   const handleSelectProject = (project) => {
     setSelectedProject(project);
@@ -940,16 +916,16 @@ const ManageMyWorklist = ({ navigation }) => {
                 </ScrollView>
 
                 <View style={styles.actionButtonsContainer}>
-                <TouchableOpacity style={styles.closeButtonStyle} onPress={handleView}>
-                  <Text style={styles.closeButtonText}>Close</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.closeButtonStyle, printing && styles.disabledButton]}
-                  onPress={handlePrintTimesheet}
-                  disabled={printing}
-                >
-                  <Text style={styles.closeButtonText}>{printing ? 'Opening...' : 'Print'}</Text>
-                </TouchableOpacity>
+                  <TouchableOpacity style={styles.closeButtonStyle} onPress={handleView}>
+                    <Text style={styles.closeButtonText}>Close</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.closeButtonStyle, printing && styles.disabledButton]}
+                    onPress={handlePrintTimesheet}
+                    disabled={printing}
+                  >
+                    <Text style={styles.closeButtonText}>{printing ? 'Opening...' : 'Print'}</Text>
+                  </TouchableOpacity>
                 </View>
               </View>
             )}
@@ -1465,7 +1441,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: hp(2),
     marginHorizontal: 'auto',
-    width:wp(35)
+    width: wp(35)
   },
   closeButtonText: {
     color: '#fff',
