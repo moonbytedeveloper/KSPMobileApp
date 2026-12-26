@@ -1910,7 +1910,7 @@ const styles = StyleSheet.create({
     marginTop: hp(1.2),
   },
   uploadText: {
-    fontSize: rf(4.2),
+    fontSize: rf(3.6),
     paddingLeft: wp(1),
     color: '#8e8e93',
     fontFamily: TYPOGRAPHY.fontFamilyRegular,
@@ -2027,7 +2027,7 @@ const styles = StyleSheet.create({
   remarkInput: {
     minHeight: hp(9),
     textAlignVertical: 'top',
-    fontSize: rf(4.2),
+    fontSize: rf(3.6),
     color: COLORS.text,
     fontFamily: TYPOGRAPHY.fontFamilyRegular,
   },
