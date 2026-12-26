@@ -133,7 +133,7 @@ const SplashScreen = ({ onFinish }) => {
     // Bottom band
     { topPct: 82, leftPct: 20, size: 36 },
     { topPct: 82, leftPct: 80, size: 34 },
-    
+
   ];
 
   if (randomIconsRef.current.length === 0) {
@@ -231,15 +231,17 @@ const SplashScreen = ({ onFinish }) => {
 
   return (
     <View style={styles.container}>
-      <Svg pointerEvents="none" style={StyleSheet.absoluteFillObject}>
-        <Defs>
-          <LinearGradient id="splashGradient" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
-            <Stop offset="100%" stopColor={COLORS.primaryLight} stopOpacity="1" />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#splashGradient)" />
-      </Svg>
+      <View pointerEvents="none" style={StyleSheet.absoluteFillObject}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <LinearGradient id="splashGradient" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+              <Stop offset="100%" stopColor={COLORS.primaryLight} stopOpacity="1" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#splashGradient)" />
+        </Svg>
+      </View>
       {/* --- Centered Logo with Icons Around --- */}
       <View style={styles.centerStage}>
         {/* Random business icons layer */}
@@ -263,36 +265,36 @@ const SplashScreen = ({ onFinish }) => {
             <Text style={styles.text}>Compliance with Speed !</Text>
           </Animated.View>
 
-          
+
         </View>
 
         {/* Text under logo */}
         <Animated.View style={getFloatStyle(floatText, 7)} />
         {/* Around icons */}
         <Animated.View style={[getFloatStyle(float1, 8), styles.iconTop]}>
-            <MCIcon name="briefcase-variant" size={42} color={COLORS.primary} />
-          </Animated.View>
-          <Animated.View style={[getFloatStyle(float2, 10), styles.iconTopRight]}>
-            <MCIcon name="account-group" size={40} color={COLORS.primary} />
-          </Animated.View>
-          <Animated.View style={[getFloatStyle(float3, 7), styles.iconRight]}>
-            <MCIcon name="chart-line" size={42} color={COLORS.primary} />
-          </Animated.View>
-          <Animated.View style={[getFloatStyle(float4, 9), styles.iconBottomRight]}>
-            <MCIcon name="file-document-outline" size={40} color={COLORS.primary} />
-          </Animated.View>
-          <Animated.View style={[getFloatStyle(float5, 8), styles.iconBottom]}>
-            <MCIcon name="calendar-check" size={42} color={COLORS.primary} />
-          </Animated.View>
-          <Animated.View style={[getFloatStyle(float6, 6), styles.iconBottomLeft]}>
-            <MCIcon name="clock-time-four-outline" size={38} color={COLORS.primaryLight} />
-          </Animated.View>
-          <Animated.View style={[getFloatStyle(float7, 10), styles.iconLeft]}>
-            <MCIcon name="cash-multiple" size={42} color={COLORS.primary} />
-          </Animated.View>
-          <Animated.View style={[getFloatStyle(float8, 7), styles.iconTopLeft]}>
-            <MCIcon name="shield-check-outline" size={40} color={COLORS.primaryLight} />
-          </Animated.View>
+          <MCIcon name="briefcase-variant" size={42} color={COLORS.primary} />
+        </Animated.View>
+        <Animated.View style={[getFloatStyle(float2, 10), styles.iconTopRight]}>
+          <MCIcon name="account-group" size={40} color={COLORS.primary} />
+        </Animated.View>
+        <Animated.View style={[getFloatStyle(float3, 7), styles.iconRight]}>
+          <MCIcon name="chart-line" size={42} color={COLORS.primary} />
+        </Animated.View>
+        <Animated.View style={[getFloatStyle(float4, 9), styles.iconBottomRight]}>
+          <MCIcon name="file-document-outline" size={40} color={COLORS.primary} />
+        </Animated.View>
+        <Animated.View style={[getFloatStyle(float5, 8), styles.iconBottom]}>
+          <MCIcon name="calendar-check" size={42} color={COLORS.primary} />
+        </Animated.View>
+        <Animated.View style={[getFloatStyle(float6, 6), styles.iconBottomLeft]}>
+          <MCIcon name="clock-time-four-outline" size={38} color={COLORS.primaryLight} />
+        </Animated.View>
+        <Animated.View style={[getFloatStyle(float7, 10), styles.iconLeft]}>
+          <MCIcon name="cash-multiple" size={42} color={COLORS.primary} />
+        </Animated.View>
+        <Animated.View style={[getFloatStyle(float8, 7), styles.iconTopLeft]}>
+          <MCIcon name="shield-check-outline" size={40} color={COLORS.primaryLight} />
+        </Animated.View>
       </View>
     </View>
   );
@@ -303,11 +305,17 @@ export default SplashScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    width: '100%',
+    height: '100%',
     backgroundColor: '#ffe8d6',
-    paddingTop: safeAreaTop, // ✅ handle notch
   },
+
   centerStage: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -321,7 +329,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
   },
   centerLogo: {
-    position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
   },
