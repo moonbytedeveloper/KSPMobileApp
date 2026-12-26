@@ -7,7 +7,7 @@ import Loader from '../../components/common/Loader';
 import Dropdown from '../../components/common/Dropdown';
 import { wp, hp, rf, safeAreaTop } from '../../utils/responsive';
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY, text, layout, SHADOW, buttonStyles } from '../styles/styles';
-import { getApprovedTimesheets, getSubmittedAndPendingTimesheets, getTimesheetPDF } from '../../api/authServices';
+import { getApprovedTimesheets, getSubmittedAndPendingTimesheets, getTimesheetPDF, fetchUserProjects, fetchUserProjectTasks } from '../../api/authServices';
 
 const sampleProjects = [
   { id: 'p1', name: 'Project Alpha', tasks: ['Design', 'Development', 'Testing'] },
@@ -123,6 +123,23 @@ const ManageMyWorklist = ({ navigation }) => {
   const [selectedAction, setSelectedAction] = useState('');
   const [selectedProject, setSelectedProject] = useState(null);
   const [selectedTask, setSelectedTask] = useState(null);
+  const [userProjects, setUserProjects] = useState([]);
+  const [userTasks, setUserTasks] = useState([]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const resp = await fetchUserProjects();
+        console.log('📦 [ManageMyWorklist] fetchUserProjects raw:', JSON.stringify(resp, null, 2));
+        const list = resp?.Data?.Projects || resp?.data?.Projects || resp?.Data || resp?.data || [];
+        if (Array.isArray(list)) {
+          const mapped = list.map(p => ({ id: p.UUID, name: p.Project_Title || p.Name || String(p), uuid: p.UUID }));
+          console.log('📦 [ManageMyWorklist] userProjects mapped:', mapped);
+          setUserProjects(mapped);
+        }
+      } catch (e) { /* ignore */ }
+    })();
+  }, []);
   const [pageSize, setPageSize] = useState(10);
   const [searchTerm, setSearchTerm] = useState('');
   const [submittedData, setSubmittedData] = useState([]);
@@ -161,14 +178,20 @@ const ManageMyWorklist = ({ navigation }) => {
         if (!unique.has(key)) unique.set(key, { id: key, name: proj });
       }
       // Include from timesheet lines as well
-      (ts?.timesheetLines || []).forEach((l) => {
+      (ts?.timesheetLines || ts?.TimesheetLines || []).forEach((l) => {
         const lp = (l?.ProjectName || l?.Project || '').trim();
+        const lUuid = l?.ProjectUUID || l?.ProjectUuid || l?.Project_UUID || l?.projectUuid || '';
         if (lp) {
           const lk = lp.toLowerCase();
-          if (!unique.has(lk)) unique.set(lk, { id: lk, name: lp });
+          if (!unique.has(lk)) {
+            unique.set(lk, { id: lk, name: lp, uuid: lUuid });
+          } else if (!unique.get(lk).uuid && lUuid) {
+            unique.get(lk).uuid = lUuid;
+          }
         }
       });
     });
+    if (userProjects.length > 0) return userProjects;
     const arr = Array.from(unique.values());
     return arr.length ? arr : sampleProjects; // fallback to sample list if empty
   }, [activeTab, approvedData, submittedData]);
@@ -181,11 +204,12 @@ const ManageMyWorklist = ({ navigation }) => {
     data.forEach((ts) => {
       const pdProj = (ts?.projectDetails?.project || '').trim().toLowerCase();
       if (pdProj === target && ts?.projectDetails?.task) tasksSet.add(String(ts.projectDetails.task));
-      (ts?.timesheetLines || []).forEach((l) => {
+      (ts?.timesheetLines || ts?.TimesheetLines || []).forEach((l) => {
         const lp = (l?.ProjectName || l?.Project || '').trim().toLowerCase();
         if (lp === target && (l?.TaskName || l?.Task)) tasksSet.add(String(l.TaskName || l.Task));
       });
     });
+    if (userTasks.length > 0) return userTasks.map(t => t.name);
     const arr = Array.from(tasksSet);
     return arr.length ? arr : [];
   }, [activeTab, approvedData, submittedData, selectedProject]);
@@ -215,10 +239,39 @@ const ManageMyWorklist = ({ navigation }) => {
   const handleSelectProject = (project) => {
     setSelectedProject(project);
     setSelectedTask(null);
+    setCurrentPage(0);
+    const pUuid = project?.uuid || '';
+    setUserTasks([]);
+    if (pUuid) {
+      fetchUserProjectTasks({ projectUuid: pUuid }).then(resp => {
+        console.log('📦 [ManageMyWorklist] fetchUserProjectTasks raw:', JSON.stringify(resp, null, 2));
+        const list = resp?.Data?.Projects || resp?.data?.Projects || resp?.Data || resp?.data || [];
+        if (Array.isArray(list)) {
+          const mapped = list.map(t => ({ name: t.Task_Title || t.Name || String(t), uuid: t.UUID }));
+          console.log('📦 [ManageMyWorklist] userTasks mapped:', mapped);
+          setUserTasks(mapped);
+        }
+      }).catch((err) => { console.log('📦 [ManageMyWorklist] fetchUserProjectTasks error:', err); });
+    }
+    console.log('🔍 [ManageMyWorklist] handleSelectProject:', { projectName: project?.name, pUuid, activeTab });
+    if (activeTab === 'approved') {
+      loadApproved({ start: 0, length: pageSize, searchValue: searchTerm, projectUuid: pUuid, taskUuid: '' });
+    } else {
+      loadSubmittedPending({ start: 0, length: pageSize, searchValue: searchTerm, projectUuid: pUuid, taskUuid: '' });
+    }
   };
 
   const handleSelectTask = (task) => {
     setSelectedTask(task);
+    setCurrentPage(0);
+    const pUuid = selectedProject?.uuid || '';
+    const tUuid = getTaskUuid(task);
+    console.log('🔍 [ManageMyWorklist] handleSelectTask:', { task, pUuid, tUuid, activeTab });
+    if (activeTab === 'approved') {
+      loadApproved({ start: 0, length: pageSize, searchValue: searchTerm, projectUuid: pUuid, taskUuid: tUuid });
+    } else {
+      loadSubmittedPending({ start: 0, length: pageSize, searchValue: searchTerm, projectUuid: pUuid, taskUuid: tUuid });
+    }
   };
 
   // Sample data for Submitted & Pending Timesheet
@@ -448,11 +501,11 @@ const ManageMyWorklist = ({ navigation }) => {
     }
   };
 
-  const loadApproved = async ({ start = 0, length = pageSize, searchValue = searchTerm } = {}) => {
+  const loadApproved = async ({ start = 0, length = pageSize, searchValue = searchTerm, projectUuid = selectedProject?.uuid || '', taskUuid = getTaskUuid(selectedTask) } = {}) => {
     try {
       setApprovedError('');
       setIsLoadingApproved(true);
-      const resp = await getApprovedTimesheets({ start, length, searchValue, sortColumn: 'FromDate' });
+      const resp = await getApprovedTimesheets({ start, length, searchValue, sortColumn: 'FromDate', projectUuid, taskUuid });
       try {
         console.log('🔵 [ManageMyWorklist] Approved API raw response:', JSON.stringify(resp, null, 2));
       } catch (_) { }
@@ -479,12 +532,12 @@ const ManageMyWorklist = ({ navigation }) => {
   };
 
   // Fetch Submitted & Pending Timesheets from API (log raw response only)
-  const loadSubmittedPending = async ({ start = 0, length = pageSize } = {}) => {
+  const loadSubmittedPending = async ({ start = 0, length = pageSize, searchValue = searchTerm, projectUuid = selectedProject?.uuid || '', taskUuid = getTaskUuid(selectedTask) } = {}) => {
     try {
       setIsLoadingSubmitted(true);
-      const resp = await getSubmittedAndPendingTimesheets({ start, length });
+      const resp = await getSubmittedAndPendingTimesheets({ start, length, searchValue, projectUuid, taskUuid });
       try {
-        console.log('🔵 [ManageMyWorklist] Submitted&Pending API raw response:', JSON.stringify(resp, null, 2));
+        // console.log('🔵 [ManageMyWorklist] Submitted&Pending API raw response:', JSON.stringify(resp, null, 2));
       } catch (_) { }
 
       // Map response to UI-friendly structure
@@ -731,8 +784,11 @@ const ManageMyWorklist = ({ navigation }) => {
                 value={searchTerm}
                 onChangeText={setSearchTerm}
                 onSubmitEditing={() => {
+                  setCurrentPage(0);
                   if (activeTab === 'approved') {
                     loadApproved({ start: 0, length: pageSize, searchValue: searchTerm });
+                  } else {
+                    loadSubmittedPending({ start: 0, length: pageSize, searchValue: searchTerm });
                   }
                 }}
               />
@@ -742,9 +798,11 @@ const ManageMyWorklist = ({ navigation }) => {
               activeOpacity={0.85}
               style={styles.searchButton}
               onPress={() => {
+                setCurrentPage(0);
                 if (activeTab === 'approved') {
-                  setCurrentPage(0);
                   loadApproved({ start: 0, length: pageSize, searchValue: searchTerm });
+                } else {
+                  loadSubmittedPending({ start: 0, length: pageSize, searchValue: searchTerm });
                 }
               }}
             >
